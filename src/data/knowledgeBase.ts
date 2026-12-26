@@ -254,16 +254,16 @@ export const KNOWLEDGE_BASE: readonly KnowledgeEntry[] = [
   },
   {
     id: "portfolio-meta",
-    titleFr: "Architecture du Portfolio & Confidentialité",
-    titleEn: "Portfolio Architecture & Privacy",
+    titleFr: "Architecture du Portfolio & Esoptron",
+    titleEn: "Portfolio Architecture & Esoptron",
     sectionHref: "#home",
-    tags: ["portfolio", "architecture", "webgl", "shader", "confidentialite", "privacy", "statique", "static", "github", "pages", "ask"],
+    tags: ["portfolio", "architecture", "webgl", "shader", "confidentialite", "privacy", "statique", "static", "github", "pages", "esoptron", "ask"],
     followUpsFr: ["Où trouver les liens publics ?", "Quelle est sa disponibilité de stage ?"],
     followUpsEn: ["Where are the public links?", "When is his internship availability?"],
     answerFr:
-      "Ce portfolio (V1.2.2) est un export statique Next.js 16 hébergé à coût nul sur GitHub Pages, doté d'un fond WebGL shader adaptatif (Three.js), d'un mode Recruteur (?mode=recruiter) et de cet assistant documentaire 100 % local sans clé API ni connexion au backend privé d'Aether.",
+      "Ce portfolio (V1.3) est un export statique Next.js 16 hébergé à coût nul sur GitHub Pages, doté d'un fond WebGL shader adaptatif (LivingBackground), d'un mode Recruteur (?mode=recruiter) et d'Esoptron — déclinaison documentaire publique 100 % locale sans clé API ni connexion au moteur IA privé d'Aether.",
     answerEn:
-      "This portfolio (V1.2.2) is a zero-cost Next.js 16 static export on GitHub Pages featuring an adaptive Three.js WebGL shader background, Recruiter Mode (?mode=recruiter), and this 100% client-side documentary guide with zero API keys and zero connection to any private Aether backend.",
+      "This portfolio (V1.3) is a zero-cost Next.js 16 static export on GitHub Pages featuring an adaptive Three.js WebGL shader background (LivingBackground), Recruiter Mode (?mode=recruiter), and Esoptron — a 100% client-side public documentary edition with zero API keys and zero connection to Aether's private AI backend.",
   },
   {
     id: "contact-links",

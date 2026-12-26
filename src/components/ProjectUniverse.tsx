@@ -112,7 +112,8 @@ export default function ProjectUniverse({ lang }: { lang: "fr" | "en" }) {
   }, [domainFilter, originFilter]);
 
   return (
-    <section id="projects" className="hairline-t space-y-10 pt-20 sm:pt-28">
+    <section id="projects" className="hairline-t pt-20 sm:pt-28">
+      <div className="reading-veil space-y-10 rounded-3xl px-5 py-6 sm:px-8 sm:py-8">
       <div className="flex flex-wrap items-end justify-between gap-6">
         <div className="space-y-3">
           <p className="font-mono-tech text-[11px] uppercase tracking-[0.22em] text-[var(--accent-hero)]">
@@ -304,6 +305,7 @@ export default function ProjectUniverse({ lang }: { lang: "fr" | "en" }) {
           </div>
         </div>
       )}
+      </div>
     </section>
   );
 }

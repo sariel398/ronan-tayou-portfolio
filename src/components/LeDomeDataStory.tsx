@@ -14,7 +14,8 @@ export default function LeDomeDataStory({ lang }: { lang: "fr" | "en" }) {
   );
 
   return (
-    <section id="case-dome" className="hairline-t space-y-10 pt-20 sm:pt-28">
+    <section id="case-dome" className="hairline-t pt-20 sm:pt-28">
+      <div className="reading-veil space-y-10 rounded-3xl px-5 py-6 sm:px-8 sm:py-8">
       <div className="grid gap-8 lg:grid-cols-12 lg:items-end">
         <div className="space-y-3 lg:col-span-8">
           <span className="font-mono-tech text-[11px] uppercase tracking-[0.22em] text-[var(--accent-dome)]">
@@ -110,6 +111,7 @@ export default function LeDomeDataStory({ lang }: { lang: "fr" | "en" }) {
               : "Methodological limit: elasticity (-0.11 pt/€) reflects observed statistical correlation across 92 events, not pure experimental causality."}
           </p>
         </div>
+      </div>
       </div>
     </section>
   );

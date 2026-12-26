@@ -29,7 +29,7 @@ const SITE_URL = "https://sariel398.github.io/ronan-tayou-portfolio";
 export const metadata: Metadata = {
   title: "Ronan Tayou — Exploring Intelligence | AI, Data Science & Quantitative Finance",
   description:
-    "Interactive engineering portfolio of Ronan Tayou (ECE Paris): Aether Quant AI, Multimodal Computer Vision, Le Dôme Data Story, Living WebGL Background, and April 2027 Internship Profile.",
+    "Interactive research portfolio of Ronan Tayou (ECE Paris): Aether Quant AI, Multimodal Computer Vision, Le Dôme Data Story, Esoptron Documentary Assistant, and April 2027 Internship Profile.",
   openGraph: {
     type: "website",
     url: `${SITE_URL}/`,

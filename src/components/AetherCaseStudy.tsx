@@ -28,7 +28,8 @@ export default function AetherCaseStudy({ lang }: { lang: "fr" | "en" }) {
   const [showDeepDive, setShowDeepDive] = useState(false);
 
   return (
-    <section id="case-aether" className="hairline-t space-y-10 pt-20 sm:pt-28">
+    <section id="case-aether" className="hairline-t pt-20 sm:pt-28">
+      <div className="reading-veil space-y-10 rounded-3xl px-5 py-6 sm:px-8 sm:py-8">
       <div className="grid gap-8 lg:grid-cols-12 lg:items-end">
         <div className="space-y-3 lg:col-span-8">
           <span className="font-mono-tech text-[11px] uppercase tracking-[0.22em] text-[var(--accent-quant)]">
@@ -150,6 +151,7 @@ export default function AetherCaseStudy({ lang }: { lang: "fr" | "en" }) {
             <p className="text-sm font-medium">{PIPELINE_STEPS[activePipe].detail}</p>
           </div>
         )}
+      </div>
       </div>
     </section>
   );

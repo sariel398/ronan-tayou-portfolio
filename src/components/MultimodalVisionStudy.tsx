@@ -114,7 +114,8 @@ export default function MultimodalVisionStudy({ lang }: { lang: "fr" | "en" }) {
   const rgbDim = encoder === "CLIP ViT-L/14" ? 1024 : 768;
 
   return (
-    <section id="case-vision" className="hairline-t space-y-10 pt-20 sm:pt-28">
+    <section id="case-vision" className="hairline-t pt-20 sm:pt-28">
+      <div className="reading-veil space-y-10 rounded-3xl px-5 py-6 sm:px-8 sm:py-8">
       <div className="grid gap-8 lg:grid-cols-12 lg:items-end">
         <div className="space-y-3 lg:col-span-8">
           <span className="font-mono-tech text-[11px] uppercase tracking-[0.22em] text-[var(--accent-vision)]">
@@ -224,6 +225,7 @@ export default function MultimodalVisionStudy({ lang }: { lang: "fr" | "en" }) {
             </p>
           </div>
         </div>
+      </div>
       </div>
     </section>
   );

@@ -37,7 +37,7 @@ export default function CommandPalette({
       { label: "Multimodal Vision — 3D Explorer", category: "Case Study", href: "#case-vision" },
       { label: "Le Dôme — Data Story", category: "Case Study", href: "#case-dome" },
       { label: lang === "fr" ? "Laboratoire Interactif" : "Interactive Lab", category: "Lab", href: "#lab" },
-      { label: "Ask Ronan (Assistant)", category: "AI", href: "#ask-ronan" },
+      { label: lang === "fr" ? "ESOPTRON — Assistant de Ronan" : "ESOPTRON — Personal Assistant", category: "AI", href: "#esoptron" },
       { label: lang === "fr" ? "Parcours & CV" : "About & Resume", category: "Profile", href: "#about" },
       { label: "Contact", category: "Profile", href: "#contact" },
     ];

@@ -148,8 +148,8 @@ export function queryAskRonan(
       detectedLang,
       answer:
         detectedLang === "fr"
-          ? "Bonjour ! Je suis le guide documentaire public de ce portfolio. Vous pouvez m'interroger sur Aether Quant AI, la Vision Multimodale, Le Dôme, les compétences techniques ou le stage d'avril 2027."
-          : "Hello! I am the public documentary guide for this portfolio. Ask me about Aether Quant AI, Multimodal Vision, Le Dôme, core technical skills, or April 2027 internship availability.",
+          ? "Bonjour, je suis Esoptron, l'assistant numérique de Ronan. Je peux vous présenter ses projets, ses compétences, son parcours et les technologies qu'il utilise."
+          : "Hello, I am Esoptron, Ronan's digital assistant. I can introduce his projects, skills, academic background, and the technologies he uses.",
       citations: [],
       followUps:
         detectedLang === "fr"

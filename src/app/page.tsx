@@ -44,7 +44,7 @@ export default function PortfolioPage() {
     { href: "#projects", label: lang === "fr" ? "Projets" : "Projects" },
     { href: "#case-aether", label: "Aether" },
     { href: "#lab", label: lang === "fr" ? "Labo" : "Lab" },
-    { href: "#ask-ronan", label: "Ask Ronan" },
+    { href: "#esoptron", label: "Esoptron" },
     { href: "#about", label: lang === "fr" ? "Parcours" : "About" },
     { href: "#contact", label: "Contact" },
   ];
@@ -195,39 +195,41 @@ export default function PortfolioPage() {
 
         {/* Monumental Editorial Hero + Frameless 3D RT Stage */}
         <section id="home" className="space-y-8">
-          <div className="flex flex-wrap items-center justify-between gap-2 font-mono-tech text-[11px] uppercase tracking-[0.22em] text-[var(--muted)]">
-            <span className="text-[var(--accent-hero)]">
-              Artificial Intelligence · Data Science · Quantitative Finance
-            </span>
-            <span>ECE Paris · Stage Avril 2027</span>
-          </div>
+          <div className="reading-veil space-y-6 rounded-3xl px-5 py-6 sm:px-8 sm:py-8">
+            <div className="flex flex-wrap items-center justify-between gap-2 font-mono-tech text-[11px] uppercase tracking-[0.22em] text-[var(--muted)]">
+              <span className="text-[var(--accent-hero)]">
+                Artificial Intelligence · Data Science · Quantitative Finance
+              </span>
+              <span>ECE Paris · Stage Avril 2027</span>
+            </div>
 
-          <h1
-            className="font-editorial leading-[0.9] tracking-[-0.03em]"
-            style={{ fontSize: "clamp(3.6rem, 11vw, 9.2rem)" }}
-          >
-            RONAN <span className="italic text-[var(--accent-hero)]">TAYOU</span>
-          </h1>
+            <h1
+              className="font-editorial leading-[0.9] tracking-[-0.03em]"
+              style={{ fontSize: "clamp(3.6rem, 11vw, 9.2rem)" }}
+            >
+              RONAN <span className="italic text-[var(--accent-hero)]">TAYOU</span>
+            </h1>
 
-          <div className="grid gap-6 lg:grid-cols-12 lg:items-end">
-            <p className="text-base leading-relaxed text-[var(--muted)] sm:text-lg lg:col-span-7">
-              {lang === "fr"
-                ? "Explorer l'intelligence par l'ingénierie interactive. Systèmes quantitatifs déterministes, vision par ordinateur multimodale et interfaces scientifiques vérifiables."
-                : "Exploring intelligence through interactive engineering. Deterministic quantitative systems, multimodal computer vision, and verifiable scientific interfaces."}
-            </p>
-            <div className="flex flex-wrap gap-3 lg:col-span-5 lg:justify-end">
-              <a
-                href="#projects"
-                className="rounded-full bg-[var(--ink)] px-6 py-3 text-sm font-semibold text-[var(--bg)] transition hover:opacity-90"
-              >
-                {lang === "fr" ? "Explorer les projets" : "Explore Projects"}
-              </a>
-              <a
-                href="#lab"
-                className="rounded-full bg-[var(--surface-subtle)] px-6 py-3 text-sm font-semibold transition hover:opacity-80"
-              >
-                {lang === "fr" ? "Ouvrir le Labo" : "Open Lab"}
-              </a>
+            <div className="grid gap-6 lg:grid-cols-12 lg:items-end">
+              <p className="text-base leading-relaxed text-[var(--muted)] sm:text-lg lg:col-span-7">
+                {lang === "fr"
+                  ? "Explorer l'intelligence par l'ingénierie interactive. Systèmes quantitatifs déterministes, vision par ordinateur multimodale et interfaces scientifiques vérifiables."
+                  : "Exploring intelligence through interactive engineering. Deterministic quantitative systems, multimodal computer vision, and verifiable scientific interfaces."}
+              </p>
+              <div className="flex flex-wrap gap-3 lg:col-span-5 lg:justify-end">
+                <a
+                  href="#projects"
+                  className="rounded-full bg-[var(--ink)] px-6 py-3 text-sm font-semibold text-[var(--bg)] transition hover:opacity-90"
+                >
+                  {lang === "fr" ? "Explorer les projets" : "Explore Projects"}
+                </a>
+                <a
+                  href="#lab"
+                  className="rounded-full bg-[var(--surface-subtle)] px-6 py-3 text-sm font-semibold transition hover:opacity-80"
+                >
+                  {lang === "fr" ? "Ouvrir le Labo" : "Open Lab"}
+                </a>
+              </div>
             </div>
           </div>
 
@@ -268,7 +270,8 @@ export default function PortfolioPage() {
 
         {/* Personal & About Section */}
         <ScrollReveal>
-          <section id="about" className="hairline-t grid gap-10 pt-20 sm:grid-cols-12 sm:pt-28">
+          <section id="about" className="hairline-t pt-20 sm:pt-28">
+            <div className="reading-veil grid gap-10 rounded-3xl px-5 py-6 sm:grid-cols-12 sm:px-8 sm:py-8">
             <div className="space-y-5 sm:col-span-8">
               <span className="font-mono-tech text-[11px] uppercase tracking-[0.22em] text-[var(--accent-hero)]">
                 07 · {lang === "fr" ? "À propos & Parcours" : "About & Background"}
@@ -308,12 +311,14 @@ export default function PortfolioPage() {
               <RTMonogram size={68} className="text-[var(--ink)]" />
               <p className="mt-4 font-editorial text-2xl">Ronan Tayou</p>
             </div>
+            </div>
           </section>
         </ScrollReveal>
 
         {/* Contact */}
         <ScrollReveal>
-          <section id="contact" className="hairline-t space-y-6 pt-20 sm:pt-28">
+          <section id="contact" className="hairline-t pt-20 sm:pt-28">
+            <div className="reading-veil space-y-6 rounded-3xl px-5 py-6 sm:px-8 sm:py-8">
             <span className="font-mono-tech text-[11px] uppercase tracking-[0.22em] text-[var(--accent-hero)]">
               08 · Contact
             </span>
@@ -351,17 +356,18 @@ export default function PortfolioPage() {
                 Aether Showcase
               </a>
             </div>
+            </div>
           </section>
         </ScrollReveal>
       </main>
 
-      {/* Discreet Desktop Ask Ronan Quick Access */}
+      {/* Discreet Desktop Esoptron Quick Access */}
       <a
-        href="#ask-ronan"
+        href="#esoptron"
         className="fixed bottom-6 right-6 z-40 hidden items-center gap-2 rounded-full border border-[var(--rule)] bg-[var(--bg)]/85 px-4 py-2 font-mono-tech text-xs shadow-lg backdrop-blur-md transition hover:border-[var(--accent-hero)] md:inline-flex"
       >
         <Bot className="h-3.5 w-3.5 text-[var(--accent-hero)]" />
-        <span>Ask Ronan</span>
+        <span>Esoptron</span>
       </a>
 
       {/* Dedicated Mobile Floating Navigation Dock */}
@@ -375,8 +381,8 @@ export default function PortfolioPage() {
         <a href="#lab" className="rounded-full px-3 py-1.5 font-mono-tech text-[11px]">
           {lang === "fr" ? "Labo" : "Lab"}
         </a>
-        <a href="#ask-ronan" className="rounded-full px-3 py-1.5 font-mono-tech text-[11px]">
-          Ask
+        <a href="#esoptron" className="rounded-full px-3 py-1.5 font-mono-tech text-[11px]">
+          Esoptron
         </a>
         <button
           type="button"
@@ -388,7 +394,7 @@ export default function PortfolioPage() {
       </nav>
 
       <footer className="hairline-t py-10 text-center font-mono-tech text-[11px] uppercase tracking-widest text-[var(--muted)]">
-        RONAN TAYOU · EXPLORING INTELLIGENCE · V1.2.2 MONOGRAPH · ZERO BACKEND · ZERO SPEND
+        RONAN TAYOU · EXPLORING INTELLIGENCE · V1.3 MONOGRAPH · ZERO BACKEND · ZERO SPEND
       </footer>
     </div>
   );

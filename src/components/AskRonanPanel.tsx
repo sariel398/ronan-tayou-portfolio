@@ -18,8 +18,8 @@ function makeInitialTurn(lang: "fr" | "en"): ChatTurn {
     role: "assistant",
     text:
       lang === "fr"
-        ? "Bonjour ! Je suis Ask Ronan, le guide documentaire client-side de ce portfolio. Posez-moi vos questions sur Aether Quant AI, la Vision Multimodale, Le Dôme, les compétences ou le stage d'avril 2027."
-        : "Hello! I am Ask Ronan, the client-side documentary guide for this portfolio. Ask me about Aether Quant AI, Multimodal Vision, Le Dôme, core skills, or April 2027 internship availability.",
+        ? "Bonjour, je suis Esoptron, l'assistant numérique de Ronan. Je peux vous présenter ses projets, ses compétences, son parcours et les technologies qu'il utilise."
+        : "Hello, I am Esoptron, Ronan's digital assistant. I can introduce his projects, skills, academic background, and the technologies he uses.",
     response: {
       ...initial,
       followUps:
@@ -120,31 +120,38 @@ export default function AskRonanPanel({ lang }: { lang: "fr" | "en" }) {
   const suggestions = lastAssistant?.followUps ?? [];
 
   return (
-    <section id="ask-ronan" className="hairline-t space-y-6 pt-20 sm:pt-28">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="space-y-2">
-          <div className="flex items-center gap-2 font-mono-tech text-[11px] uppercase tracking-[0.22em] text-[var(--accent-hero)]">
-            <Bot className="h-4 w-4" />
-            <span>06 · {lang === "fr" ? "Guide documentaire public" : "Public Documentary Guide"}</span>
+    <section id="ask-ronan" className="hairline-t relative pt-20 sm:pt-28">
+      <span id="esoptron" className="sr-only" aria-hidden="true" />
+      <div className="reading-veil space-y-6 rounded-3xl px-5 py-6 sm:px-8 sm:py-8">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="space-y-2">
+            <div className="flex items-center gap-2 font-mono-tech text-[11px] uppercase tracking-[0.22em] text-[var(--accent-hero)]">
+              <Bot className="h-4 w-4" />
+              <span>
+                06 ·{" "}
+                {lang === "fr"
+                  ? "ESOPTRON — Assistant personnel de Ronan Tayou"
+                  : "ESOPTRON — Ronan Tayou's personal assistant"}
+              </span>
+            </div>
+            <h2 className="font-editorial text-4xl tracking-tight sm:text-5xl">ESOPTRON</h2>
           </div>
-          <h2 className="font-editorial text-4xl tracking-tight sm:text-5xl">Ask Ronan</h2>
+
+          <button
+            type="button"
+            onClick={resetChat}
+            className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-subtle)] px-4 py-2 font-mono-tech text-xs text-[var(--muted)] transition hover:text-[var(--ink)]"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            {lang === "fr" ? "Réinitialiser" : "Reset"}
+          </button>
         </div>
 
-        <button
-          type="button"
-          onClick={resetChat}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-subtle)] px-4 py-2 font-mono-tech text-xs text-[var(--muted)] transition hover:text-[var(--ink)]"
-        >
-          <RotateCcw className="h-3.5 w-3.5" />
-          {lang === "fr" ? "Réinitialiser" : "Reset"}
-        </button>
-      </div>
-
-      <p className="max-w-2xl text-sm text-[var(--muted)]">
-        {lang === "fr"
-          ? "Recherche sémantique locale 100 % côté client (tolérance aux accents/fautes de frappe, contexte de session, zéro clé API, zéro accès backend privé)."
-          : "100% client-side deterministic retrieval (accent & typo tolerant, session context, zero API keys, zero private backend access)."}
-      </p>
+        <p className="max-w-2xl text-sm text-[var(--muted)]">
+          {lang === "fr"
+            ? "Déclinaison documentaire publique de l'assistant développé pour Aether Quant AI : recherche sémantique 100 % côté client (zéro clé API, non connecté au moteur IA privé d'Aether)."
+            : "Public documentary edition of the assistant built for Aether Quant AI: 100% client-side semantic retrieval (zero API keys, not connected to Aether's private AI backend)."}
+        </p>
 
       {/* Conversation Transcript */}
       <div
@@ -233,10 +240,10 @@ export default function AskRonanPanel({ lang }: { lang: "fr" | "en" }) {
           onChange={(e) => setQuestion(e.target.value)}
           placeholder={
             lang === "fr"
-              ? "Poser une question (ex: résultats Aether, stage 2027, Le Dôme)..."
-              : "Ask a question (e.g., Aether results, 2027 internship, Le Dôme)..."
+              ? "Interroger Esoptron (ex: résultats Aether, stage 2027, Le Dôme)..."
+              : "Ask Esoptron (e.g., Aether results, 2027 internship, Le Dôme)..."
           }
-          aria-label={lang === "fr" ? "Question pour Ask Ronan" : "Question for Ask Ronan"}
+          aria-label={lang === "fr" ? "Question pour Esoptron" : "Question for Esoptron"}
           className="w-full rounded-full border border-[var(--rule)] bg-[var(--surface-elev)] px-5 py-3 text-sm outline-none focus:border-[var(--accent-hero)]"
         />
         <button
@@ -248,6 +255,7 @@ export default function AskRonanPanel({ lang }: { lang: "fr" | "en" }) {
           <span className="hidden sm:inline">{lang === "fr" ? "Envoyer" : "Send"}</span>
         </button>
       </form>
+      </div>
     </section>
   );
 }

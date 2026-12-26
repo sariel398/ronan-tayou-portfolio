@@ -95,8 +95,8 @@ async function main() {
       await page.waitForTimeout(500);
       await page.screenshot({ path: path.join(PREV_DIR, "projects_universe.png") });
 
-      // Exercise Ask Ronan multi-turn + typo + out-of-scope
-      const askInput = page.locator("input[aria-label*='Ask Ronan']");
+      // Exercise Esoptron multi-turn + typo + out-of-scope
+      const askInput = page.locator("input[aria-label*='Esoptron']");
       await askInput.scrollIntoViewIfNeeded();
       await askInput.fill("Aethr Qant endurance 30 min");
       await askInput.press("Enter");
@@ -108,7 +108,7 @@ async function main() {
       await askInput.press("Enter");
       await page.waitForTimeout(800);
       const chatText = await page.locator("#ask-ronan").innerText();
-      await page.screenshot({ path: path.join(PREV_DIR, "ask_ronan_chat.png") });
+      await page.screenshot({ path: path.join(PREV_DIR, "esoptron_chat.png") });
 
       // Reset Ask Ronan
       await page.locator("#ask-ronan button", { hasText: /Réinitialiser|Reset/ }).click();
