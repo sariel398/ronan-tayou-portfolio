@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Briefcase, Command, ExternalLink, FileText, Moon, Sun } from "lucide-react";
+import { Bot, Briefcase, Command, ExternalLink, FileText, Moon, Sparkles, Sun } from "lucide-react";
+import LivingBackground from "@/components/LivingBackground";
 import RTParticleStage from "@/components/RTParticleStage";
 import RTMonogram from "@/components/RTMonogram";
 import ScrollReveal from "@/components/ScrollReveal";
@@ -17,6 +18,7 @@ export default function PortfolioPage() {
   const [lang, setLang] = useState<"fr" | "en">("fr");
   const [theme, setTheme] = useState<"light" | "dark">("dark");
   const [recruiterMode, setRecruiterMode] = useState(false);
+  const [motionEnabled, setMotionEnabled] = useState(true);
   const [paletteOpen, setPaletteOpen] = useState(false);
 
   useEffect(() => {
@@ -49,17 +51,7 @@ export default function PortfolioPage() {
 
   return (
     <div className="relative min-h-screen pb-24 md:pb-0">
-      {/* Subtle ambient atmosphere */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 -z-10 opacity-40"
-        style={{
-          background:
-            theme === "dark"
-              ? "radial-gradient(circle at 78% 12%, rgba(34,211,238,0.12), transparent 42%), radial-gradient(circle at 14% 68%, rgba(129,140,248,0.09), transparent 45%)"
-              : "radial-gradient(circle at 78% 12%, rgba(8,145,178,0.08), transparent 42%), radial-gradient(circle at 14% 68%, rgba(79,70,229,0.05), transparent 45%)",
-        }}
-      />
+      <LivingBackground theme={theme} motionEnabled={motionEnabled && !recruiterMode} />
 
       <CommandPalette lang={lang} open={paletteOpen} onClose={() => setPaletteOpen(false)} />
 
@@ -111,6 +103,20 @@ export default function PortfolioPage() {
               className="rounded-full bg-[var(--surface-subtle)] px-3 py-1.5 font-mono-tech text-[11px] font-medium"
             >
               {lang.toUpperCase()}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMotionEnabled((m) => !m)}
+              className={`rounded-full p-2 transition ${
+                motionEnabled
+                  ? "bg-[var(--surface-subtle)] text-[var(--accent-hero)]"
+                  : "bg-[var(--surface-subtle)] text-[var(--muted)]"
+              }`}
+              aria-label="Toggle background motion"
+              title={lang === "fr" ? "Activer / réduire les animations" : "Toggle background motion"}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
             </button>
 
             <button
@@ -299,11 +305,8 @@ export default function PortfolioPage() {
             </div>
 
             <div className="flex flex-col items-center justify-center rounded-2xl bg-[var(--surface-subtle)] p-8 text-center sm:col-span-4">
-              <RTMonogram size={64} className="text-[var(--ink)]" />
+              <RTMonogram size={68} className="text-[var(--ink)]" />
               <p className="mt-4 font-editorial text-2xl">Ronan Tayou</p>
-              <p className="mt-1 font-mono-tech text-[11px] text-[var(--muted)]">
-                {lang === "fr" ? "Emplacement portrait authentique" : "Authentic portrait slot"}
-              </p>
             </div>
           </section>
         </ScrollReveal>
@@ -352,6 +355,15 @@ export default function PortfolioPage() {
         </ScrollReveal>
       </main>
 
+      {/* Discreet Desktop Ask Ronan Quick Access */}
+      <a
+        href="#ask-ronan"
+        className="fixed bottom-6 right-6 z-40 hidden items-center gap-2 rounded-full border border-[var(--rule)] bg-[var(--bg)]/85 px-4 py-2 font-mono-tech text-xs shadow-lg backdrop-blur-md transition hover:border-[var(--accent-hero)] md:inline-flex"
+      >
+        <Bot className="h-3.5 w-3.5 text-[var(--accent-hero)]" />
+        <span>Ask Ronan</span>
+      </a>
+
       {/* Dedicated Mobile Floating Navigation Dock */}
       <nav
         aria-label="Mobile Quick Navigation"
@@ -376,7 +388,7 @@ export default function PortfolioPage() {
       </nav>
 
       <footer className="hairline-t py-10 text-center font-mono-tech text-[11px] uppercase tracking-widest text-[var(--muted)]">
-        RONAN TAYOU · EXPLORING INTELLIGENCE · V1.1 MONOGRAPH · ZERO BACKEND · ZERO SPEND
+        RONAN TAYOU · EXPLORING INTELLIGENCE · V1.2.2 MONOGRAPH · ZERO BACKEND · ZERO SPEND
       </footer>
     </div>
   );

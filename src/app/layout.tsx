@@ -24,10 +24,33 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
+const SITE_URL = "https://sariel398.github.io/ronan-tayou-portfolio";
+
 export const metadata: Metadata = {
   title: "Ronan Tayou — Exploring Intelligence | AI, Data Science & Quantitative Finance",
   description:
-    "Kinetic Scientific Monograph of Ronan Tayou (ECE Paris): Aether Quant AI, Multimodal Computer Vision, Le Dôme Data Story, Interactive Quant Lab, and April 2027 Internship Profile.",
+    "Interactive engineering portfolio of Ronan Tayou (ECE Paris): Aether Quant AI, Multimodal Computer Vision, Le Dôme Data Story, Living WebGL Background, and April 2027 Internship Profile.",
+  openGraph: {
+    type: "website",
+    url: `${SITE_URL}/`,
+    title: "Ronan Tayou — Exploring Intelligence",
+    description:
+      "AI Engineering · Data Science · Quantitative Finance — Interactive portfolio & deterministic scientific labs (ECE Paris, Internship April 2027).",
+    images: [
+      {
+        url: `${SITE_URL}/media/og-preview.png`,
+        width: 1200,
+        height: 627,
+        alt: "Ronan Tayou — Exploring Intelligence Portfolio",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Ronan Tayou — Exploring Intelligence",
+    description: "AI Engineering · Data Science · Quantitative Finance (ECE Paris, Internship April 2027).",
+    images: [`${SITE_URL}/media/og-preview.png`],
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -37,7 +60,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       suppressHydrationWarning
       className={`${instrumentSerif.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="min-h-screen antialiased selection:bg-[#E05A33]/30 selection:text-current">
+      <body className="min-h-screen antialiased selection:bg-[#22D3EE]/30 selection:text-current">
         {children}
       </body>
     </html>

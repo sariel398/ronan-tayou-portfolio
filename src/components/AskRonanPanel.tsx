@@ -1,63 +1,226 @@
 "use client";
 
-import { useState } from "react";
-import { Bot, Send } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Bot, RotateCcw, Send, Sparkles, User } from "lucide-react";
 import { queryAskRonan, type AskRonanResponse } from "@/lib/askRonan";
+
+interface ChatTurn {
+  id: string;
+  role: "user" | "assistant";
+  text: string;
+  response?: AskRonanResponse;
+}
+
+function makeInitialTurn(lang: "fr" | "en"): ChatTurn {
+  const initial = queryAskRonan(lang === "fr" ? "Présente Aether Quant AI" : "Summarize Aether Quant AI", lang);
+  return {
+    id: "init",
+    role: "assistant",
+    text:
+      lang === "fr"
+        ? "Bonjour ! Je suis Ask Ronan, le guide documentaire client-side de ce portfolio. Posez-moi vos questions sur Aether Quant AI, la Vision Multimodale, Le Dôme, les compétences ou le stage d'avril 2027."
+        : "Hello! I am Ask Ronan, the client-side documentary guide for this portfolio. Ask me about Aether Quant AI, Multimodal Vision, Le Dôme, core skills, or April 2027 internship availability.",
+    response: {
+      ...initial,
+      followUps:
+        lang === "fr"
+          ? [
+              "Quelle est sa disponibilité de stage en 2027 ?",
+              "Quels sont les résultats vérifiés d'Aether Quant AI ?",
+              "Comment fonctionne la fusion CLIP / SigLIP2 ?",
+              "Quelles contributions sur Le Dôme ?",
+            ]
+          : [
+              "When is his internship availability in 2027?",
+              "What are Aether Quant AI's verified results?",
+              "How does CLIP / SigLIP2 multimodal fusion work?",
+              "What were his contributions to Le Dôme?",
+            ],
+      citations: [],
+    },
+  };
+}
 
 export default function AskRonanPanel({ lang }: { lang: "fr" | "en" }) {
   const [question, setQuestion] = useState("");
-  const [response, setResponse] = useState<AskRonanResponse>(() =>
-    queryAskRonan(lang === "fr" ? "Présente Aether Quant AI" : "Summarize Aether Quant AI", lang),
-  );
+  const [messages, setMessages] = useState<ChatTurn[]>(() => [makeInitialTurn(lang)]);
+  const [lastEntryId, setLastEntryId] = useState<string | undefined>(undefined);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [typingTurnId, setTypingTurnId] = useState<string | null>(null);
+  const [typedLen, setTypedLen] = useState(0);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const timerRef = useRef<number | null>(null);
+  const turnSeqRef = useRef(0);
 
-  const presets =
-    lang === "fr"
-      ? [
-          "Quelle est sa disponibilité de stage en 2027 ?",
-          "Quels sont les résultats vérifiés d'Aether Quant AI ?",
-          "Comment fonctionne la fusion CLIP / SigLIP2 ?",
-          "Quelles contributions sur Le Dôme ?",
-        ]
-      : [
-          "When is his internship availability in 2027?",
-          "What are Aether Quant AI's verified results?",
-          "How does CLIP / SigLIP2 multimodal fusion work?",
-          "What were his contributions to Le Dôme?",
-        ];
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [messages, typedLen, isProcessing]);
 
-  const submit = (q: string) => {
-    setQuestion(q);
-    setResponse(queryAskRonan(q, lang));
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) window.clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  const submit = (rawQuery: string) => {
+    const q = rawQuery.trim();
+    if (!q || isProcessing) return;
+
+    turnSeqRef.current += 1;
+    const userTurn: ChatTurn = { id: `u-${turnSeqRef.current}`, role: "user", text: q };
+    setQuestion("");
+    setMessages((prev) => [...prev, userTurn]);
+    setIsProcessing(true);
+
+    const reducedMotion =
+      typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (timerRef.current) window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => {
+      const res = queryAskRonan(q, lang, { lastEntryId });
+      turnSeqRef.current += 1;
+      const assistantId = `a-${turnSeqRef.current}`;
+      if (res.matchedEntryId) setLastEntryId(res.matchedEntryId);
+
+      setIsProcessing(false);
+      setMessages((prev) => [...prev, { id: assistantId, role: "assistant", text: res.answer, response: res }]);
+
+      if (reducedMotion) {
+        setTypingTurnId(null);
+      } else {
+        setTypingTurnId(assistantId);
+        setTypedLen(12);
+        const step = () => {
+          setTypedLen((prevLen) => {
+            const next = prevLen + 18;
+            if (next >= res.answer.length) {
+              setTypingTurnId(null);
+              return res.answer.length;
+            }
+            timerRef.current = window.setTimeout(step, 16);
+            return next;
+          });
+        };
+        timerRef.current = window.setTimeout(step, 16);
+      }
+    }, 120);
   };
+
+  const resetChat = () => {
+    if (timerRef.current) window.clearTimeout(timerRef.current);
+    setIsProcessing(false);
+    setTypingTurnId(null);
+    setLastEntryId(undefined);
+    setQuestion("");
+    setMessages([makeInitialTurn(lang)]);
+  };
+
+  const lastAssistant = [...messages].reverse().find((m) => m.role === "assistant")?.response;
+  const suggestions = lastAssistant?.followUps ?? [];
 
   return (
     <section id="ask-ronan" className="hairline-t space-y-6 pt-20 sm:pt-28">
-      <div className="space-y-2">
-        <div className="flex items-center gap-2 font-mono-tech text-[11px] uppercase tracking-[0.22em] text-[var(--accent-hero)]">
-          <Bot className="h-4 w-4" />
-          <span>06 · {lang === "fr" ? "Guide documentaire public" : "Public Documentary Guide"}</span>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-2">
+          <div className="flex items-center gap-2 font-mono-tech text-[11px] uppercase tracking-[0.22em] text-[var(--accent-hero)]">
+            <Bot className="h-4 w-4" />
+            <span>06 · {lang === "fr" ? "Guide documentaire public" : "Public Documentary Guide"}</span>
+          </div>
+          <h2 className="font-editorial text-4xl tracking-tight sm:text-5xl">Ask Ronan</h2>
         </div>
-        <h2 className="font-editorial text-4xl tracking-tight sm:text-5xl">Ask Ronan</h2>
+
+        <button
+          type="button"
+          onClick={resetChat}
+          className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-subtle)] px-4 py-2 font-mono-tech text-xs text-[var(--muted)] transition hover:text-[var(--ink)]"
+        >
+          <RotateCcw className="h-3.5 w-3.5" />
+          {lang === "fr" ? "Réinitialiser" : "Reset"}
+        </button>
       </div>
+
       <p className="max-w-2xl text-sm text-[var(--muted)]">
         {lang === "fr"
-          ? "Assistant client-side sans clé API ni stockage de conversation, fondé uniquement sur les données publiques vérifiées de ce portfolio."
-          : "100% client-side assistant with zero API keys and zero stored conversations, grounded strictly in verified public portfolio records."}
+          ? "Recherche sémantique locale 100 % côté client (tolérance aux accents/fautes de frappe, contexte de session, zéro clé API, zéro accès backend privé)."
+          : "100% client-side deterministic retrieval (accent & typo tolerant, session context, zero API keys, zero private backend access)."}
       </p>
 
-      <div className="flex flex-wrap gap-2">
-        {presets.map((p) => (
-          <button
-            key={p}
-            type="button"
-            onClick={() => submit(p)}
-            className="rounded-full bg-[var(--surface-subtle)] px-4 py-1.5 font-mono-tech text-[11px] text-[var(--muted)] transition hover:text-[var(--ink)]"
-          >
-            {p}
-          </button>
-        ))}
+      {/* Conversation Transcript */}
+      <div
+        ref={scrollRef}
+        aria-live="polite"
+        className="max-h-[420px] space-y-4 overflow-y-auto rounded-2xl border border-[var(--rule)] bg-[var(--surface-elev)] p-4 sm:p-6"
+      >
+        {messages.map((msg) => {
+          const isTyping = msg.id === typingTurnId;
+          const visibleText = isTyping ? msg.text.slice(0, typedLen) : msg.text;
+          return (
+            <div key={msg.id} className={`flex gap-3 ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
+              {msg.role === "assistant" && (
+                <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--accent-hero)]/15 text-[var(--accent-hero)]">
+                  <Bot className="h-4 w-4" />
+                </div>
+              )}
+              <div
+                className={`max-w-[85%] space-y-2.5 rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+                  msg.role === "user"
+                    ? "bg-[var(--ink)] text-[var(--bg)]"
+                    : "border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)]"
+                }`}
+              >
+                <p className="whitespace-pre-line">{visibleText}</p>
+                {msg.role === "assistant" && !isTyping && msg.response && msg.response.citations.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-2 border-t border-[var(--rule)] pt-2 text-xs">
+                    <span className="font-mono-tech text-[11px] text-[var(--muted)]">
+                      {lang === "fr" ? "Sources :" : "Sources:"}
+                    </span>
+                    {msg.response.citations.map((c) => (
+                      <a
+                        key={c.href + c.title}
+                        href={c.href}
+                        className="font-mono-tech text-[11px] font-medium text-[var(--accent-hero)] underline underline-offset-4"
+                      >
+                        {c.title}
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </div>
+              {msg.role === "user" && (
+                <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--surface-subtle)] text-[var(--muted)]">
+                  <User className="h-4 w-4" />
+                </div>
+              )}
+            </div>
+          );
+        })}
+
+        {isProcessing && (
+          <div className="flex items-center gap-2 font-mono-tech text-xs text-[var(--muted)]">
+            <Sparkles className="h-3.5 w-3.5 animate-pulse text-[var(--accent-hero)]" />
+            <span>{lang === "fr" ? "Recherche dans les documents vérifiés..." : "Searching verified records..."}</span>
+          </div>
+        )}
       </div>
 
+      {/* Suggested Follow-up Chips */}
+      {suggestions.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {suggestions.map((p) => (
+            <button
+              key={p}
+              type="button"
+              onClick={() => submit(p)}
+              className="rounded-full bg-[var(--surface-subtle)] px-4 py-1.5 font-mono-tech text-[11px] text-[var(--muted)] transition hover:text-[var(--ink)]"
+            >
+              {p}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Input Form */}
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -68,30 +231,23 @@ export default function AskRonanPanel({ lang }: { lang: "fr" | "en" }) {
         <input
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
-          placeholder={lang === "fr" ? "Poser une question sur le parcours..." : "Ask a question about projects or skills..."}
-          className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface-elev)] px-3 py-2 text-sm outline-none"
+          placeholder={
+            lang === "fr"
+              ? "Poser une question (ex: résultats Aether, stage 2027, Le Dôme)..."
+              : "Ask a question (e.g., Aether results, 2027 internship, Le Dôme)..."
+          }
+          aria-label={lang === "fr" ? "Question pour Ask Ronan" : "Question for Ask Ronan"}
+          className="w-full rounded-full border border-[var(--rule)] bg-[var(--surface-elev)] px-5 py-3 text-sm outline-none focus:border-[var(--accent-hero)]"
         />
         <button
           type="submit"
-          className="flex items-center gap-1 rounded-xl bg-[var(--accent-hero)] px-4 py-2 text-sm font-semibold text-white"
+          disabled={isProcessing || question.trim().length === 0}
+          className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[var(--ink)] px-5 py-3 text-sm font-semibold text-[var(--bg)] transition hover:opacity-90 disabled:opacity-45"
         >
           <Send className="h-4 w-4" />
+          <span className="hidden sm:inline">{lang === "fr" ? "Envoyer" : "Send"}</span>
         </button>
       </form>
-
-      <div className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--surface-elev)] p-4 text-sm">
-        <p className="whitespace-pre-line">{response.answer}</p>
-        {response.citations.length > 0 && (
-          <div className="flex flex-wrap gap-2 border-t border-[var(--border)] pt-2 text-xs">
-            <span className="text-[var(--muted)]">{lang === "fr" ? "Sources :" : "Sources:"}</span>
-            {response.citations.map((c) => (
-              <a key={c.href} href={c.href} className="font-semibold text-[var(--accent-hero)] underline">
-                {c.title}
-              </a>
-            ))}
-          </div>
-        )}
-      </div>
     </section>
   );
 }

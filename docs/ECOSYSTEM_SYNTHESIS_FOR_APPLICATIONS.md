@@ -8,7 +8,7 @@
 
 ## 1. Public Links
 
-- **Interactive Portfolio (V1.1):** https://sariel398.github.io/ronan-tayou-portfolio/
+- **Interactive Portfolio (V1.2.2):** https://sariel398.github.io/ronan-tayou-portfolio/
 - **Portfolio Recruiter Mode:** https://sariel398.github.io/ronan-tayou-portfolio/?mode=recruiter
 - **Portfolio Repository:** https://github.com/sariel398/ronan-tayou-portfolio
 - **GitHub Profile:** https://github.com/sariel398
@@ -35,5 +35,5 @@
 - **Verified Contributions (`sariel398`):** `9` commits + `3` merged Pull Requests (`#1`, `#2`, `#3`) (`12` commits total on `main` including merges) across `92` valid events.
 - **Statistical Results:** Leak-free 3-month temporal regression achieving **`R² = 0.692`** and **`40.48%` MAE reduction** (`827` vs `1,390` baseline tickets); price elasticity `-0.11` pt/€ (`-1.5%` attendance for +10% price); Logistic Regression occupancy classifier `F1 = 0.69` (5-fold stratified CV).
 
-### Exploring Intelligence — Interactive Personal Portfolio (V1.1, Public)
-- **Stack:** Next.js 16 static export (`output: "export"`), Three.js WebGL (`RTParticleStage`, `MultimodalVisionStudy`), TypeScript, Tailwind CSS, deterministic client-side simulation (`labMath.ts`), bilingual FR/EN (`askRonan.ts`), `Cmd+K` palette, Light/Dark modes, zero backend dependencies.
+### Exploring Intelligence — Interactive Personal Portfolio (V1.2.2, Public)
+- **Stack:** Next.js 16 static export (`output: "export"`), Three.js WebGL (`LivingBackground` GLSL wave terrain + `RTParticleStage` + `MultimodalVisionStudy`), TypeScript, Tailwind CSS, deterministic client-side simulation (`labMath.ts`), intelligent bilingual FR/EN retrieval (`askRonan.ts`, 57+ unit tests), `Cmd+K` palette, Light/Dark modes, zero backend dependencies.
