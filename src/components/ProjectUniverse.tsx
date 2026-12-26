@@ -47,8 +47,8 @@ export function ProjectUniverse({ lang, recruiterMode = false }: ProjectUniverse
   const complementary = PROJECTS.filter((p) => COMPLEMENTARY_IDS.includes(p.id));
 
   return (
-    <section id="projects" className="mx-auto max-w-6xl px-5 py-14 sm:px-8">
-      <div className="mb-8 flex items-center gap-4">
+    <section id="projects" className="mx-auto max-w-6xl px-5 py-9 sm:px-8">
+      <div className="mb-6 flex items-center gap-4">
         <h2 className="font-editorial text-4xl font-bold tracking-tight text-[var(--text)] sm:text-[2.6rem]">
           {lang === "fr" ? "Projets" : "Projects"}
         </h2>

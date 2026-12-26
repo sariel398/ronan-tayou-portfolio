@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Database, Pause, Play } from "lucide-react";
+import { ArrowRight, Box, Database, GitBranch, Image as ImageIcon, Layers, Pause, Play, ScanFace } from "lucide-react";
 import * as THREE from "three";
 
 type VisionLayer = "rgb" | "depth" | "mesh" | "pointcloud";
@@ -30,6 +30,7 @@ const PIPELINE_STAGES = [
     num: 1,
     shortFr: "Image",
     shortEn: "Image",
+    Icon: ImageIcon,
     detailFr: "Image visage (FER2013 / Flux isolé)",
     detailEn: "Input face frame (FER2013 / isolated stream)",
   },
@@ -37,6 +38,7 @@ const PIPELINE_STAGES = [
     num: 2,
     shortFr: "Détection",
     shortEn: "Detection",
+    Icon: ScanFace,
     detailFr: "OpenCV YuNet : détection multi-visages & alignement",
     detailEn: "OpenCV YuNet: multi-face detection & alignment",
   },
@@ -44,6 +46,7 @@ const PIPELINE_STAGES = [
     num: 3,
     shortFr: "Encodage",
     shortEn: "Encoding",
+    Icon: Layers,
     detailFr: "CLIP ViT-L/14 (1 024-D) ou SigLIP2 B/16 (768-D)",
     detailEn: "CLIP ViT-L/14 (1,024-D) or SigLIP2 B/16 (768-D)",
   },
@@ -51,6 +54,7 @@ const PIPELINE_STAGES = [
     num: 4,
     shortFr: "Profondeur",
     shortEn: "Depth",
+    Icon: Box,
     detailFr: "Depth Pro 2 : 20 descripteurs géométriques de relief",
     detailEn: "Depth Pro 2: 20-D monocular relief descriptors",
   },
@@ -58,6 +62,7 @@ const PIPELINE_STAGES = [
     num: 5,
     shortFr: "Fusion & classification",
     shortEn: "Fusion & classifier",
+    Icon: GitBranch,
     detailFr: "StandardScaler (X_train) → 7 classes FER2013",
     detailEn: "Leak-free StandardScaler (X_train) → 7 FER2013 classes",
   },
@@ -103,122 +108,6 @@ function buildSyntheticProjection(mode: "pca" | "umap") {
   return pts;
 }
 
-function drawComparatorCanvases(
-  rgbCanvas: HTMLCanvasElement | null,
-  depthCanvas: HTMLCanvasElement | null,
-  expr: ExpressionId
-) {
-  const expObj = EXPRESSIONS.find((e) => e.id === expr) ?? EXPRESSIONS[0];
-  const drawFace = (ctx: CanvasRenderingContext2D, isDepth: boolean, W: number, H: number) => {
-    ctx.clearRect(0, 0, W, H);
-    const bg = ctx.createLinearGradient(0, 0, W, H);
-    if (isDepth) {
-      bg.addColorStop(0, "#0A1772");
-      bg.addColorStop(0.5, "#0D36B2");
-      bg.addColorStop(1, "#0B1976");
-    } else {
-      bg.addColorStop(0, "#CBD5E1");
-      bg.addColorStop(0.5, "#E2E8F0");
-      bg.addColorStop(1, "#B8C4D4");
-    }
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, W, H);
-
-    const cx = W / 2;
-    const cy = H / 2 - 6;
-
-    // Neck & shoulders
-    const neckGrad = ctx.createRadialGradient(cx, cy + 88, 12, cx, cy + 95, 110);
-    if (isDepth) {
-      neckGrad.addColorStop(0, "#0EA5E9");
-      neckGrad.addColorStop(1, "#0E2D92");
-    } else {
-      neckGrad.addColorStop(0, "#CBD5E1");
-      neckGrad.addColorStop(1, "#64748B");
-    }
-    ctx.fillStyle = neckGrad;
-    ctx.beginPath();
-    ctx.ellipse(cx, cy + 106, 72, 46, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Sculpted head silhouette
-    const headGrad = ctx.createRadialGradient(cx - 8, cy - 10, 14, cx, cy, 112);
-    if (isDepth) {
-      headGrad.addColorStop(0, "#5EEAD4");
-      headGrad.addColorStop(0.38, "#06B6D4");
-      headGrad.addColorStop(0.75, "#1D4ED8");
-      headGrad.addColorStop(1, "#11227A");
-    } else {
-      headGrad.addColorStop(0, "#F8FAFC");
-      headGrad.addColorStop(0.45, "#CBD5E1");
-      headGrad.addColorStop(0.82, "#64748B");
-      headGrad.addColorStop(1, "#334155");
-    }
-    ctx.fillStyle = headGrad;
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, 74, 96, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Nose bridge highlight (highest depth relief)
-    const noseGrad = ctx.createRadialGradient(cx, cy + 6, 3, cx, cy + 8, 36);
-    if (isDepth) {
-      noseGrad.addColorStop(0, "#A7F3D0");
-      noseGrad.addColorStop(0.5, "#2DD4BF");
-      noseGrad.addColorStop(1, "rgba(6, 182, 212, 0)");
-    } else {
-      noseGrad.addColorStop(0, "rgba(255,255,255,0.92)");
-      noseGrad.addColorStop(0.55, "rgba(226,232,240,0.5)");
-      noseGrad.addColorStop(1, "rgba(203,213,225,0)");
-    }
-    ctx.fillStyle = noseGrad;
-    ctx.beginPath();
-    ctx.ellipse(cx, cy + 6, 16, 34, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Brows & Eyes
-    const browY = cy - 26 - expObj.browLift * 28;
-    ctx.strokeStyle = isDepth ? "#1E3A8A" : "#334155";
-    ctx.lineWidth = 3.2;
-    ctx.lineCap = "round";
-    [-1, 1].forEach((side) => {
-      ctx.beginPath();
-      ctx.moveTo(cx + side * 14, browY + (side === -1 ? expObj.browLift * 6 : 0));
-      ctx.quadraticCurveTo(cx + side * 28, browY - 5, cx + side * 42, browY + 2);
-      ctx.stroke();
-
-      // Eye socket
-      ctx.fillStyle = isDepth ? "rgba(15, 23, 85, 0.58)" : "rgba(51, 65, 85, 0.45)";
-      ctx.beginPath();
-      ctx.ellipse(cx + side * 27, cy - 14, 12, 6, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Iris
-      ctx.fillStyle = isDepth ? "#0EA5E9" : "#1E293B";
-      ctx.beginPath();
-      ctx.arc(cx + side * 27, cy - 14, 4.2, 0, Math.PI * 2);
-      ctx.fill();
-    });
-
-    // Mouth contour reacting to expression
-    const mouthY = cy + 44 + expObj.jawDrop * 16;
-    ctx.strokeStyle = isDepth ? "#2DD4BF" : "#334155";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(cx - 24, mouthY);
-    ctx.quadraticCurveTo(cx, mouthY + expObj.mouthCurve * 42, cx + 24, mouthY);
-    ctx.stroke();
-  };
-
-  if (rgbCanvas) {
-    const ctx = rgbCanvas.getContext("2d");
-    if (ctx) drawFace(ctx, false, rgbCanvas.width, rgbCanvas.height);
-  }
-  if (depthCanvas) {
-    const ctx = depthCanvas.getContext("2d");
-    if (ctx) drawFace(ctx, true, depthCanvas.width, depthCanvas.height);
-  }
-}
-
 export default function MultimodalVisionStudy({ lang }: { lang: "fr" | "en" }) {
   const [layer, setLayer] = useState<VisionLayer>("mesh");
   const [encoder, setEncoder] = useState<"CLIP ViT-L/14" | "SigLIP2 B/16">("CLIP ViT-L/14");
@@ -229,17 +118,16 @@ export default function MultimodalVisionStudy({ lang }: { lang: "fr" | "en" }) {
   const [pipePlaying, setPipePlaying] = useState(false);
 
   const canvasRef = useRef<HTMLDivElement | null>(null);
-  const rgbCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const depthCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const stateRef = useRef({ layer, expression });
+
+  const mediaPrefix =
+    typeof window !== "undefined" && window.location.pathname.startsWith("/ronan-tayou-portfolio")
+      ? "/ronan-tayou-portfolio/media/v2"
+      : "/media/v2";
 
   useEffect(() => {
     stateRef.current = { layer, expression };
   }, [layer, expression]);
-
-  useEffect(() => {
-    drawComparatorCanvases(rgbCanvasRef.current, depthCanvasRef.current, expression);
-  }, [expression]);
 
   useEffect(() => {
     if (!pipePlaying) return;
@@ -272,79 +160,99 @@ export default function MultimodalVisionStudy({ lang }: { lang: "fr" | "en" }) {
     renderer.domElement.style.display = "block";
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(36, w / h, 0.1, 50);
-    camera.position.set(0, 0.05, 4.35);
+    const camera = new THREE.PerspectiveCamera(34, w / h, 0.1, 50);
+    camera.position.set(0, 0.04, 3.65);
 
-    const ambient = new THREE.AmbientLight("#E2E8F0", 0.75);
+    const ambient = new THREE.AmbientLight("#FFFFFF", 0.9);
     scene.add(ambient);
-    const keyLight = new THREE.DirectionalLight("#FFFFFF", 1.8);
-    keyLight.position.set(-2.5, 2.2, 3.5);
+    const keyLight = new THREE.DirectionalLight("#FFFFFF", 1.25);
+    keyLight.position.set(-2.0, 2.0, 3.0);
     scene.add(keyLight);
-    const rimLight = new THREE.DirectionalLight("#22D3EE", 1.5);
-    rimLight.position.set(2.8, 0.8, 1.8);
+    const rimLight = new THREE.DirectionalLight("#22D3EE", 0.85);
+    rimLight.position.set(2.5, 0.6, 1.8);
     scene.add(rimLight);
 
-    // Sculpted silver 3D face geometry
-    const geo = new THREE.SphereGeometry(1.18, 44, 34);
+    const loader = new THREE.TextureLoader();
+    const prefix =
+      window.location.pathname.startsWith("/ronan-tayou-portfolio")
+        ? "/ronan-tayou-portfolio/media/v2"
+        : "/media/v2";
+
+    const rgbTex = loader.load(`${prefix}/synthetic_face_rgb.png`);
+    rgbTex.colorSpace = THREE.SRGBColorSpace;
+    const depthTex = loader.load(`${prefix}/synthetic_face_depth.png`);
+    depthTex.colorSpace = THREE.SRGBColorSpace;
+    const heightTex = loader.load(`${prefix}/synthetic_face_height.png`);
+
+    // Displaced 3D portrait relief mesh
+    const segs = 72;
+    const geo = new THREE.PlaneGeometry(2.5, 2.5, segs, segs);
     const pos = geo.attributes.position as THREE.BufferAttribute;
-    const base = new Float32Array(pos.array.length);
+    const baseZ = new Float32Array(pos.count);
+    const baseY = new Float32Array(pos.count);
 
+    // Fallback anatomical relief until heightTex loads
     for (let i = 0; i < pos.count; i++) {
-      let x = pos.getX(i) * 0.86;
-      const y = pos.getY(i) * 1.18;
-      let z = pos.getZ(i) * 0.88;
+      const x = pos.getX(i);
+      const y = pos.getY(i);
+      baseY[i] = y;
+      const r = Math.hypot(x / 0.58, (y + 0.1) / 0.78);
+      const z = Math.max(0, 1 - r * r) * 0.42;
+      baseZ[i] = z;
+      pos.setZ(i, z);
+    }
 
-      if (z > 0) {
-        // Nose bridge relief
-        const noseDist = Math.abs(x) / 0.17;
-        const noseY = (y - 0.02) / 0.34;
-        if (noseDist < 1 && Math.abs(noseY) < 1) {
-          z += (1 - noseDist) * (1 - Math.abs(noseY)) * 0.28;
-        }
-        // Eye sockets
-        const eyeL = Math.hypot((x + 0.33) / 0.18, (y - 0.22) / 0.12);
-        const eyeR = Math.hypot((x - 0.33) / 0.18, (y - 0.22) / 0.12);
-        if (eyeL < 1) z -= (1 - eyeL) * 0.12;
-        if (eyeR < 1) z -= (1 - eyeR) * 0.12;
-        // Cheekbones
-        const cheekL = Math.hypot((x + 0.44) / 0.26, (y + 0.06) / 0.22);
-        const cheekR = Math.hypot((x - 0.44) / 0.26, (y + 0.06) / 0.22);
-        if (cheekL < 1) z += (1 - cheekL) * 0.09;
-        if (cheekR < 1) z += (1 - cheekR) * 0.09;
-        // Chin taper
-        if (y < -0.55) {
-          x *= 0.88;
+    // Build right-half-only sparse triangulated wireframe over the sculpted head/face
+    const wireBaseGeo = new THREE.PlaneGeometry(1.75, 2.15, 16, 18);
+    const wPos = wireBaseGeo.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < wPos.count; i++) {
+      const wx = wPos.getX(i);
+      const wy = wPos.getY(i);
+      const wr = Math.hypot(wx / 0.56, (wy + 0.08) / 0.74);
+      wPos.setZ(i, Math.max(0, 1 - wr * wr) * 0.44);
+    }
+    const wIdx = wireBaseGeo.index;
+    const rightIndices: number[] = [];
+    if (wIdx) {
+      for (let i = 0; i < wIdx.count; i += 3) {
+        const a = wIdx.getX(i);
+        const b = wIdx.getX(i + 1);
+        const c = wIdx.getX(i + 2);
+        const avgX = (wPos.getX(a) + wPos.getX(b) + wPos.getX(c)) / 3;
+        const avgY = (wPos.getY(a) + wPos.getY(b) + wPos.getY(c)) / 3;
+        if (avgX >= -0.01 && Math.hypot(avgX / 0.54, (avgY + 0.08) / 0.72) < 0.96) {
+          rightIndices.push(a, b, c);
         }
       }
-      pos.setXYZ(i, x, y, z);
     }
-    base.set(pos.array);
-    geo.computeVertexNormals();
+    const rightWireGeo = new THREE.BufferGeometry();
+    rightWireGeo.setAttribute("position", wireBaseGeo.attributes.position.clone());
+    rightWireGeo.setIndex(rightIndices);
+    wireBaseGeo.dispose();
 
-    const solidMat = new THREE.MeshPhysicalMaterial({
-      color: "#CBD5E1",
-      metalness: 0.42,
-      roughness: 0.32,
-      clearcoat: 0.25,
+    const solidMat = new THREE.MeshStandardMaterial({
+      map: rgbTex,
+      displacementMap: heightTex,
+      displacementScale: 0.48,
+      roughness: 0.45,
+      metalness: 0.18,
     });
-    const headMesh = new THREE.Mesh(geo, solidMat);
-    scene.add(headMesh);
+    const portraitMesh = new THREE.Mesh(geo, solidMat);
+    scene.add(portraitMesh);
 
-    // Right-half polygonal wireframe split overlay (matching Reference B!)
-    const wireGeo = geo.clone();
     const wireMat = new THREE.MeshBasicMaterial({
       color: "#E0F2FE",
       wireframe: true,
       transparent: true,
-      opacity: 0.42,
+      opacity: 0.58,
     });
-    const wireMesh = new THREE.Mesh(wireGeo, wireMat);
-    wireMesh.scale.setScalar(1.006);
-    scene.add(wireMesh);
+    const wireOverlay = new THREE.Mesh(rightWireGeo, wireMat);
+    wireOverlay.position.z = 0.24;
+    scene.add(wireOverlay);
 
     const ptsMat = new THREE.PointsMaterial({
-      color: "#22D3EE",
-      size: 0.035,
+      color: "#008C96",
+      size: 0.026,
       transparent: true,
       opacity: 0.85,
     });
@@ -370,51 +278,59 @@ export default function MultimodalVisionStudy({ lang }: { lang: "fr" | "en" }) {
       const { layer: curLayer, expression: curExpr } = stateRef.current;
       const expObj = EXPRESSIONS.find((e) => e.id === curExpr) ?? EXPRESSIONS[0];
 
-      // Morph brow & jaw vertices subtly
+      // Real-time brow, mouth, and jaw expression vertex morphing
       const pAttr = geo.attributes.position as THREE.BufferAttribute;
       for (let i = 0; i < pAttr.count; i++) {
-        const bx = base[i * 3];
-        const by = base[i * 3 + 1];
-        const bz = base[i * 3 + 2];
+        const x = pAttr.getX(i);
+        const by = baseY[i];
         let dy = 0;
-        if (bz > 0.25 && by > 0.24 && by < 0.48 && Math.abs(bx) < 0.52) {
-          dy += expObj.browLift * 0.28;
+        let dz = baseZ[i];
+        // Brow region
+        if (Math.abs(x) < 0.42 && by > 0.14 && by < 0.34) {
+          dy += expObj.browLift * 0.26;
         }
-        if (bz > 0.2 && by < -0.26 && by > -0.68 && Math.abs(bx) < 0.36) {
-          dy -= expObj.jawDrop * 0.32;
+        // Mouth & jaw region
+        if (Math.abs(x) < 0.3 && by < -0.1 && by > -0.45) {
+          dy -= expObj.jawDrop * 0.28;
+          dy += expObj.mouthCurve * (x * x * 1.4);
+          dz += expObj.mouthCurve * 0.05;
         }
         pAttr.setY(i, by + dy);
+        pAttr.setZ(i, dz);
       }
       pAttr.needsUpdate = true;
 
       if (curLayer === "rgb") {
-        solidMat.color.set("#CBD5E1");
-        headMesh.visible = true;
-        wireMesh.visible = false;
+        solidMat.map = rgbTex;
+        solidMat.needsUpdate = true;
+        portraitMesh.visible = true;
+        wireOverlay.visible = false;
         ptsCloud.visible = false;
       } else if (curLayer === "depth") {
-        solidMat.color.set("#0EA5E9");
-        headMesh.visible = true;
-        wireMesh.visible = false;
+        solidMat.map = depthTex;
+        solidMat.needsUpdate = true;
+        portraitMesh.visible = true;
+        wireOverlay.visible = false;
         ptsCloud.visible = false;
       } else if (curLayer === "mesh") {
-        solidMat.color.set("#CBD5E1");
-        headMesh.visible = true;
-        wireMesh.visible = true;
+        solidMat.map = rgbTex;
+        solidMat.needsUpdate = true;
+        portraitMesh.visible = true;
+        wireOverlay.visible = true;
         ptsCloud.visible = false;
       } else {
-        headMesh.visible = false;
-        wireMesh.visible = false;
+        portraitMesh.visible = false;
+        wireOverlay.visible = false;
         ptsCloud.visible = true;
       }
 
       pointer.x += (pointer.tx - pointer.x) * 0.06;
       pointer.y += (pointer.ty - pointer.y) * 0.06;
-      const rotY = pointer.x * 0.26 + Math.sin(time * 0.4) * 0.08;
-      const rotX = -pointer.y * 0.12;
-      headMesh.rotation.set(rotX, rotY, 0);
-      wireMesh.rotation.copy(headMesh.rotation);
-      ptsCloud.rotation.copy(headMesh.rotation);
+      const rotY = pointer.x * 0.22 + Math.sin(time * 0.4) * 0.05;
+      const rotX = -pointer.y * 0.1;
+      portraitMesh.rotation.set(rotX, rotY, 0);
+      wireOverlay.rotation.copy(portraitMesh.rotation);
+      ptsCloud.rotation.copy(portraitMesh.rotation);
 
       renderer?.render(scene, camera);
     };
@@ -424,7 +340,10 @@ export default function MultimodalVisionStudy({ lang }: { lang: "fr" | "en" }) {
       cancelAnimationFrame(rafId);
       el.removeEventListener("pointermove", onMove);
       geo.dispose();
-      wireGeo.dispose();
+      rightWireGeo.dispose();
+      rgbTex.dispose();
+      depthTex.dispose();
+      heightTex.dispose();
       solidMat.dispose();
       wireMat.dispose();
       ptsMat.dispose();
@@ -436,7 +355,7 @@ export default function MultimodalVisionStudy({ lang }: { lang: "fr" | "en" }) {
   const activeStage = PIPELINE_STAGES[pipeIdx];
 
   return (
-    <section className="hairline-t py-16">
+    <section className="hairline-t py-14">
       <div className="reading-veil space-y-8 rounded-3xl px-5 py-7 sm:px-8 sm:py-9">
         {/* Reference B Header */}
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -460,19 +379,19 @@ export default function MultimodalVisionStudy({ lang }: { lang: "fr" | "en" }) {
           </span>
         </div>
 
-        {/* Top Row: Left 3D Face + 7 Expression Pills | Right Mode Tabs + RGB/Depth Comparator */}
+        {/* Top Row: Left 3D Face + Single-Row 7 Expression Pills | Right Mode Tabs + RGB/Depth Comparator */}
         <div className="grid items-start gap-8 lg:grid-cols-12">
-          <div className="space-y-4 lg:col-span-6">
+          <div className="min-w-0 space-y-4 lg:col-span-6">
             <div
               ref={canvasRef}
-              className="relative h-[280px] w-full overflow-hidden rounded-2xl border border-[var(--border)] bg-gradient-to-b from-[#0C1D3D] via-[#142F5C] to-[#0B1733]"
+              className="relative h-[290px] w-full overflow-hidden rounded-2xl border border-[var(--border)] bg-[#DCE3EC]"
             />
 
-            {/* 7 Expression pills */}
+            {/* Single-row 7 Expression pills */}
             <div
               role="radiogroup"
               aria-label={lang === "fr" ? "Expressions faciales" : "Facial expressions"}
-              className="flex flex-wrap items-center gap-2"
+              className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1"
             >
               {EXPRESSIONS.map((exp) => {
                 const active = expression === exp.id;
@@ -483,7 +402,7 @@ export default function MultimodalVisionStudy({ lang }: { lang: "fr" | "en" }) {
                     role="radio"
                     aria-checked={active}
                     onClick={() => setExpression(exp.id)}
-                    className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+                    className={`shrink-0 rounded-lg border px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
                       active
                         ? "border-[var(--accent-teal)] bg-[var(--accent-teal)] text-white shadow-sm"
                         : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]"
@@ -496,7 +415,7 @@ export default function MultimodalVisionStudy({ lang }: { lang: "fr" | "en" }) {
             </div>
           </div>
 
-          <div className="space-y-4 lg:col-span-6">
+          <div className="min-w-0 space-y-4 lg:col-span-6">
             {/* 4-segment modality bar */}
             <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1 sm:grid-cols-4">
               {(
@@ -513,7 +432,7 @@ export default function MultimodalVisionStudy({ lang }: { lang: "fr" | "en" }) {
                     key={id}
                     type="button"
                     onClick={() => setLayer(id)}
-                    className={`rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
+                    className={`rounded-lg px-2.5 py-2 text-xs font-medium whitespace-nowrap transition-colors ${
                       active
                         ? "bg-[var(--accent-teal)] text-white shadow-sm"
                         : "text-[var(--text-secondary)] hover:bg-[var(--bg-soft)]"
@@ -525,27 +444,26 @@ export default function MultimodalVisionStudy({ lang }: { lang: "fr" | "en" }) {
               })}
             </div>
 
-            {/* Interactive RGB / Profondeur split comparator */}
-            <div className="relative h-[252px] w-full overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-soft)]">
-              <canvas
-                ref={depthCanvasRef}
-                width={520}
-                height={252}
-                className="absolute inset-0 h-full w-full object-cover"
+            {/* Pixel-Aligned RGB / Profondeur split comparator */}
+            <div className="relative h-[268px] w-full overflow-hidden rounded-2xl border border-[var(--border)] bg-[#0A1772] shadow-[var(--shadow-soft)]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={`${mediaPrefix}/synthetic_face_depth.png`}
+                alt={lang === "fr" ? "Carte de profondeur synthétique" : "Synthetic depth map"}
+                className="absolute inset-0 h-full w-full object-cover object-center"
               />
               <div
                 className="absolute inset-0 overflow-hidden"
-                style={{ width: `${splitPct}%` }}
+                style={{ clipPath: `inset(0 ${100 - splitPct}% 0 0)` }}
               >
-                <canvas
-                  ref={rgbCanvasRef}
-                  width={520}
-                  height={252}
-                  className="h-full w-[520px] max-w-none object-cover"
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={`${mediaPrefix}/synthetic_face_rgb.png`}
+                  alt={lang === "fr" ? "Portrait studio RGB synthétique" : "Synthetic RGB studio portrait"}
+                  className="h-full w-full object-cover object-center"
                 />
               </div>
 
-              {/* Divider + Handle */}
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-y-0 w-0.5 bg-white/95 shadow"
@@ -556,10 +474,10 @@ export default function MultimodalVisionStudy({ lang }: { lang: "fr" | "en" }) {
                 </div>
               </div>
 
-              <span className="pointer-events-none absolute top-3 left-3 rounded bg-white/85 px-2 py-0.5 text-xs font-semibold text-[#080F2D]">
+              <span className="pointer-events-none absolute top-3 left-3 rounded bg-white/90 px-2.5 py-0.5 text-xs font-semibold text-[#080F2D]">
                 RGB
               </span>
-              <span className="pointer-events-none absolute top-3 right-3 rounded bg-[#080F2D]/75 px-2 py-0.5 text-xs font-semibold text-white">
+              <span className="pointer-events-none absolute top-3 right-3 rounded bg-[#080F2D]/80 px-2.5 py-0.5 text-xs font-semibold text-white">
                 {lang === "fr" ? "Profondeur" : "Depth"}
               </span>
 
@@ -578,8 +496,7 @@ export default function MultimodalVisionStudy({ lang }: { lang: "fr" | "en" }) {
 
         {/* Bottom Row: Pipeline multimodal + Projection pédagogique */}
         <div className="hairline-t grid gap-8 pt-8 lg:grid-cols-12">
-          {/* 5-stage horizontal pipeline */}
-          <div className="space-y-4 lg:col-span-6">
+          <div className="min-w-0 space-y-4 lg:col-span-6">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <h3 className="font-editorial text-2xl font-bold text-[var(--text)]">
@@ -598,33 +515,47 @@ export default function MultimodalVisionStudy({ lang }: { lang: "fr" | "en" }) {
               </button>
             </div>
 
-            <div className="grid grid-cols-5 gap-2">
+            <div className="flex items-start justify-between gap-1 overflow-x-auto pb-1">
               {PIPELINE_STAGES.map((st, idx) => {
                 const active = pipeIdx === idx;
+                const Icon = st.Icon;
                 return (
-                  <button
-                    key={st.num}
-                    type="button"
-                    onClick={() => setPipeIdx(idx)}
-                    className="group flex flex-col items-center gap-2 text-center"
-                  >
-                    <span
-                      className={`flex h-7 w-7 items-center justify-center rounded-full border text-xs font-semibold transition-colors ${
-                        active
-                          ? "border-[var(--accent-teal)] bg-[var(--accent-teal)] text-white"
-                          : "border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-secondary)] group-hover:border-[var(--accent-teal)]"
-                      }`}
+                  <React.Fragment key={st.num}>
+                    <button
+                      type="button"
+                      onClick={() => setPipeIdx(idx)}
+                      className="group flex min-w-[66px] flex-1 flex-col items-center gap-1.5 text-center"
                     >
-                      {st.num}
-                    </span>
-                    <span
-                      className={`text-[11px] leading-tight font-medium ${
-                        active ? "text-[var(--accent-teal)]" : "text-[var(--text-secondary)]"
-                      }`}
-                    >
-                      {lang === "fr" ? st.shortFr : st.shortEn}
-                    </span>
-                  </button>
+                      <span
+                        className={`flex h-7 w-7 items-center justify-center rounded-full border text-xs font-semibold transition-colors ${
+                          active
+                            ? "border-[var(--accent-teal)] bg-[var(--accent-teal)] text-white"
+                            : "border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-secondary)] group-hover:border-[var(--accent-teal)]"
+                        }`}
+                      >
+                        {st.num}
+                      </span>
+                      <Icon
+                        className={`h-4 w-4 ${
+                          active ? "text-[var(--accent-teal)]" : "text-[var(--text-muted)]"
+                        }`}
+                        aria-hidden="true"
+                      />
+                      <span
+                        className={`text-[11px] leading-tight font-medium ${
+                          active ? "text-[var(--accent-teal)]" : "text-[var(--text-secondary)]"
+                        }`}
+                      >
+                        {lang === "fr" ? st.shortFr : st.shortEn}
+                      </span>
+                    </button>
+                    {idx < PIPELINE_STAGES.length - 1 && (
+                      <ArrowRight
+                        className="mt-2.5 h-3.5 w-3.5 shrink-0 text-[var(--border-strong)]"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </React.Fragment>
                 );
               })}
             </div>
@@ -650,8 +581,7 @@ export default function MultimodalVisionStudy({ lang }: { lang: "fr" | "en" }) {
             </div>
           </div>
 
-          {/* PCA / UMAP Pedagogical Scatter */}
-          <div className="space-y-4 lg:col-span-6">
+          <div className="min-w-0 space-y-4 lg:col-span-6">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <h3 className="font-editorial text-2xl font-bold text-[var(--text)]">

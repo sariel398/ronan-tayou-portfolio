@@ -108,7 +108,7 @@ export function LivingBackground({ theme, activeSection = "home" }: LivingBackgr
       opacity: SECTION_MOODS.home.wireOpacity,
     });
     const wireMesh = new THREE.Mesh(planeGeo, wireMat);
-    wireMesh.position.y = -1.6;
+    wireMesh.position.y = -0.35;
     scene.add(wireMesh);
 
     const pointMat = new THREE.PointsMaterial({
@@ -119,7 +119,7 @@ export function LivingBackground({ theme, activeSection = "home" }: LivingBackgr
       depthWrite: false,
     });
     const points = new THREE.Points(planeGeo, pointMat);
-    points.position.y = -1.6;
+    points.position.y = -0.35;
     scene.add(points);
 
     const pointer = { x: 0, y: 0, targetX: 0, targetY: 0 };

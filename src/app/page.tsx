@@ -11,7 +11,7 @@ import { LivingBackground } from "@/components/LivingBackground";
 import MultimodalVisionStudy from "@/components/MultimodalVisionStudy";
 import { ProjectUniverse } from "@/components/ProjectUniverse";
 import { RTMonogram } from "@/components/RTMonogram";
-import { RTParticleStage } from "@/components/RTParticleStage";
+import { RTParticleMorphBar, RTParticleStage, type StageShape } from "@/components/RTParticleStage";
 import ScrollReveal from "@/components/ScrollReveal";
 
 export default function HomePage() {
@@ -20,6 +20,7 @@ export default function HomePage() {
   const [recruiterMode, setRecruiterMode] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [activeSection, setActiveSection] = useState("home");
+  const [heroShape, setHeroShape] = useState<StageShape>("rt");
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
@@ -167,46 +168,58 @@ export default function HomePage() {
         {/* Reference A Asymmetric Hero */}
         <section
           id="home"
-          className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-8 px-5 pt-12 pb-10 sm:px-8 lg:grid-cols-12 lg:pt-16 lg:pb-14"
+          className="mx-auto max-w-6xl px-5 pt-7 pb-6 sm:px-8 lg:pt-9 lg:pb-8"
         >
-          <div className="min-w-0 space-y-6 lg:col-span-6">
-            <h1 className="font-editorial text-5xl leading-[0.98] font-bold tracking-tight text-[var(--text)] sm:text-6xl lg:text-[4.5rem]">
-              Ronan Tayou
-            </h1>
+          <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-12">
+            <div className="min-w-0 space-y-5 lg:col-span-6">
+              <h1 className="font-editorial text-5xl leading-[0.98] font-bold tracking-tight text-[var(--text)] sm:text-6xl lg:text-[4.5rem]">
+                Ronan Tayou
+              </h1>
 
-            <p className="font-editorial text-2xl leading-[1.2] font-medium text-[var(--text-secondary)] sm:text-3xl">
-              {lang === "fr"
-                ? "Explorer l'intelligence par l'ingénierie interactive."
-                : "Exploring intelligence through interactive engineering."}
-            </p>
+              <p className="font-editorial text-2xl leading-[1.2] font-medium text-[var(--text-secondary)] sm:text-3xl">
+                {lang === "fr"
+                  ? "Explorer l'intelligence par l'ingénierie interactive."
+                  : "Exploring intelligence through interactive engineering."}
+              </p>
 
-            <p className="text-base font-normal text-[var(--text-muted)]">
-              {lang === "fr"
-                ? "IA, Data Science & Finance Quantitative · ECE Paris"
-                : "AI, Data Science & Quantitative Finance · ECE Paris"}
-            </p>
+              <p className="text-base font-normal text-[var(--text-muted)]">
+                {lang === "fr"
+                  ? "IA, Data Science & Finance Quantitative · ECE Paris"
+                  : "AI, Data Science & Quantitative Finance · ECE Paris"}
+              </p>
 
-            <div className="flex flex-wrap items-center gap-3.5 pt-2">
-              <a
-                href="#projects"
-                className="inline-flex items-center gap-2 rounded-lg bg-[var(--accent-indigo)] px-5 py-3 text-sm font-medium text-white shadow-sm transition-colors hover:bg-[var(--accent-indigo-hover)]"
-              >
-                <span>{lang === "fr" ? "Explorer les projets" : "Explore projects"}</span>
-                <ArrowRight className="h-4 w-4" />
-              </a>
+              <div className="flex flex-wrap items-center gap-3.5 pt-1">
+                <a
+                  href="#projects"
+                  className="inline-flex items-center gap-2 rounded-lg bg-[var(--accent-indigo)] px-5 py-3 text-sm font-medium text-white shadow-sm transition-colors hover:bg-[var(--accent-indigo-hover)]"
+                >
+                  <span>{lang === "fr" ? "Explorer les projets" : "Explore projects"}</span>
+                  <ArrowRight className="h-4 w-4" />
+                </a>
 
-              <a
-                href="#lab"
-                className="inline-flex items-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-5 py-3 text-sm font-medium text-[var(--text)] transition-colors hover:border-[var(--accent-indigo)]"
-              >
-                <FlaskConical className="h-4 w-4 text-[var(--accent-teal)]" />
-                <span>{lang === "fr" ? "Ouvrir le labo" : "Open the lab"}</span>
-              </a>
+                <a
+                  href="#lab"
+                  className="inline-flex items-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-5 py-3 text-sm font-medium text-[var(--text)] transition-colors hover:border-[var(--accent-indigo)]"
+                >
+                  <FlaskConical className="h-4 w-4 text-[var(--accent-teal)]" />
+                  <span>{lang === "fr" ? "Ouvrir le labo" : "Open the lab"}</span>
+                </a>
+              </div>
+            </div>
+
+            <div className="min-w-0 lg:col-span-6">
+              <RTParticleStage
+                theme={theme}
+                lang={lang}
+                shape={heroShape}
+                onShapeChange={setHeroShape}
+                hideBar
+              />
             </div>
           </div>
 
-          <div className="min-w-0 lg:col-span-6">
-            <RTParticleStage theme={theme} lang={lang} />
+          <div className="mt-4">
+            <RTParticleMorphBar shape={heroShape} onSelect={setHeroShape} lang={lang} />
           </div>
         </section>
 
@@ -282,7 +295,8 @@ export default function HomePage() {
                   </div>
                 </div>
 
-                <div className="flex justify-center lg:col-span-3 lg:justify-end">
+                <div className="flex items-center justify-center gap-8 lg:col-span-3 lg:justify-end">
+                  <span className="hidden h-20 w-px bg-[var(--border-strong)] lg:block" aria-hidden="true" />
                   <RTMonogram variant="orbital" size={180} />
                 </div>
               </div>
