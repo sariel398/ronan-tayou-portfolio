@@ -1,4 +1,56 @@
-export default function RTMonogram({ size = 32, className = "" }: { size?: number; className?: string }) {
+"use client";
+
+import React from "react";
+
+interface RTMonogramProps {
+  size?: number;
+  variant?: "header" | "orbital";
+  className?: string;
+}
+
+export function RTMonogram({
+  size = 32,
+  variant = "header",
+  className = "",
+}: RTMonogramProps) {
+  if (variant === "orbital") {
+    return (
+      <svg
+        width={size}
+        height={Math.round(size * 0.72)}
+        viewBox="0 0 180 130"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        className={className}
+        aria-label="RT Monogram"
+      >
+        <ellipse
+          cx="90"
+          cy="70"
+          rx="68"
+          ry="24"
+          transform="rotate(-22 90 70)"
+          stroke="var(--accent-cyan)"
+          strokeWidth="2.2"
+          strokeOpacity="0.88"
+        />
+        <circle cx="150" cy="44" r="3.6" fill="var(--accent-cyan)" />
+        <text
+          x="90"
+          y="88"
+          textAnchor="middle"
+          fill="var(--text)"
+          fontFamily="var(--font-editorial), Georgia, serif"
+          fontWeight="700"
+          fontSize="74"
+          letterSpacing="-3"
+        >
+          RT
+        </text>
+      </svg>
+    );
+  }
+
   return (
     <svg
       width={size}
@@ -7,20 +59,20 @@ export default function RTMonogram({ size = 32, className = "" }: { size?: numbe
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
-      aria-label="RT Monogram"
+      aria-label="RT"
     >
-      <rect x="2" y="2" width="60" height="60" rx="14" stroke="currentColor" strokeOpacity="0.22" strokeWidth="1.5" />
-      <path
-        d="M16 46V18H27.5C32.2 18 35.5 21 35.5 25.4C35.5 29.5 32.5 32.2 28 32.7L36.5 46"
-        stroke="currentColor"
-        strokeWidth="3.2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path d="M16 32.8H27.2" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" />
-      <path d="M37 18H51" stroke="var(--accent-hero)" strokeWidth="3.2" strokeLinecap="round" />
-      <path d="M44 18V46" stroke="var(--accent-hero)" strokeWidth="3.2" strokeLinecap="round" />
-      <circle cx="44" cy="18" r="2.8" fill="var(--accent-hero)" />
+      <text
+        x="32"
+        y="46"
+        textAnchor="middle"
+        fill="var(--text)"
+        fontFamily="var(--font-editorial), Georgia, serif"
+        fontWeight="700"
+        fontSize="40"
+        letterSpacing="-2"
+      >
+        RT
+      </text>
     </svg>
   );
 }

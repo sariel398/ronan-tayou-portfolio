@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 
-export type MorphShape =
+export type StageShape =
   | "rt"
   | "cloud"
   | "neural"
@@ -11,271 +11,375 @@ export type MorphShape =
   | "financial"
   | "constellation";
 
-const SHAPE_LABELS: Record<MorphShape, { fr: string; en: string }> = {
-  rt: { fr: "Monogramme RT", en: "RT Monogram" },
-  cloud: { fr: "Nuage de points", en: "Point Cloud" },
-  neural: { fr: "Réseau neuronal", en: "Neural Network" },
-  surface: { fr: "Surface mathématique", en: "Math Surface" },
-  financial: { fr: "Surface financière", en: "Vol Surface" },
-  constellation: { fr: "Constellation", en: "Constellation" },
-};
+interface RTParticleStageProps {
+  theme: "dark" | "light";
+  lang: "fr" | "en";
+}
 
-const COUNT = 1800;
+interface ShapeOption {
+  id: StageShape;
+  labelFr: string;
+  labelEn: string;
+  icon: string;
+}
 
-function sampleMonogramRT(count: number): Float32Array {
+const SHAPE_OPTIONS: ShapeOption[] = [
+  { id: "rt", labelFr: "Monogramme RT", labelEn: "RT Monogram", icon: "◈" },
+  { id: "cloud", labelFr: "Nuage de points", labelEn: "Point Cloud", icon: "⠿" },
+  { id: "neural", labelFr: "Réseau neuronal", labelEn: "Neural Network", icon: "☍" },
+  { id: "surface", labelFr: "Surface mathématique", labelEn: "Math Surface", icon: "◫" },
+  { id: "financial", labelFr: "Surface financière", labelEn: "Financial Surface", icon: "▁▃▆" },
+  { id: "constellation", labelFr: "Constellation", labelEn: "Constellation", icon: "✦" },
+];
+
+function sampleSerifRTPoints(count: number): Float32Array {
   const out = new Float32Array(count * 3);
-  const segs: Array<[number, number, number, number]> = [
-    // R
-    [-2.4, -1.4, -2.4, 1.4],
-    [-2.4, 1.4, -1.1, 1.4],
-    [-1.1, 1.4, -1.1, 0.1],
-    [-1.1, 0.1, -2.4, 0.1],
-    [-1.8, 0.1, -0.9, -1.4],
-    // T
-    [0.2, 1.4, 2.5, 1.4],
-    [1.35, 1.4, 1.35, -1.4],
-  ];
+  if (typeof document === "undefined") return out;
+
+  const canvas = document.createElement("canvas");
+  canvas.width = 480;
+  canvas.height = 280;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return out;
+
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "#fff";
+  ctx.font = "700 220px 'Playfair Display', Georgia, serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("RT", canvas.width / 2, canvas.height / 2 + 12);
+
+  const img = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+  const hits: Array<[number, number]> = [];
+  for (let y = 0; y < canvas.height; y += 2) {
+    for (let x = 0; x < canvas.width; x += 2) {
+      const idx = (y * canvas.width + x) * 4;
+      if (img[idx] > 110) {
+        hits.push([x, y]);
+      }
+    }
+  }
+
+  if (hits.length === 0) return out;
+
   for (let i = 0; i < count; i++) {
-    const s = segs[i % segs.length];
-    const t = ((i * 0.6180339887) % 1);
-    const jitter = () => (Math.sin(i * 12.9898 + t * 78.233) * 0.08);
-    out[i * 3] = s[0] + (s[2] - s[0]) * t + jitter();
-    out[i * 3 + 1] = s[1] + (s[3] - s[1]) * t + jitter();
-    out[i * 3 + 2] = Math.cos(i * 0.37) * 0.28;
+    const pick = hits[(i * 7919) % hits.length];
+    const jitterX = ((i % 7) - 3) * 0.014;
+    const jitterY = (((i * 3) % 7) - 3) * 0.014;
+    const nx = ((pick[0] / canvas.width) - 0.5) * 6.8 + jitterX;
+    const ny = (0.5 - pick[1] / canvas.height) * 4.0 + jitterY;
+    const nz = Math.sin(nx * 0.7 + ny * 0.5) * 0.42 + ((i % 11) - 5) * 0.03;
+    out[i * 3] = nx;
+    out[i * 3 + 1] = ny;
+    out[i * 3 + 2] = nz;
   }
   return out;
 }
 
-function buildTargets(): Record<MorphShape, Float32Array> {
-  const rt = sampleMonogramRT(COUNT);
-  const cloud = new Float32Array(COUNT * 3);
-  const neural = new Float32Array(COUNT * 3);
-  const surface = new Float32Array(COUNT * 3);
-  const financial = new Float32Array(COUNT * 3);
-  const constellation = new Float32Array(COUNT * 3);
+function buildShapeTargets(count: number, shape: StageShape): Float32Array {
+  if (shape === "rt") return sampleSerifRTPoints(count);
+  const out = new Float32Array(count * 3);
 
-  const clusters = [
-    [-2.2, 1.0, 0.2],
-    [0.0, 1.3, -0.4],
-    [2.1, 0.6, 0.3],
-    [-1.4, -1.0, -0.3],
-    [1.6, -1.1, 0.5],
-    [0.1, -0.1, 0.8],
-  ];
-
-  for (let i = 0; i < COUNT; i++) {
-    const u = (i / COUNT) * Math.PI * 2;
-    const v = ((i * 7) % COUNT) / COUNT;
-    const phi = Math.acos(1 - 2 * ((i + 0.5) / COUNT));
+  for (let i = 0; i < count; i++) {
+    const t = i / count;
+    const phi = Math.acos(1 - 2 * t);
     const theta = Math.PI * (1 + Math.sqrt(5)) * i;
+    let x = 0;
+    let y = 0;
+    let z = 0;
 
-    // Point cloud sphere
-    const r = 1.9 + 0.45 * Math.sin(i * 0.13);
-    cloud[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-    cloud[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
-    cloud[i * 3 + 2] = r * Math.cos(phi);
+    if (shape === "cloud") {
+      const r = 1.9 + Math.sin(i * 0.37) * 0.85;
+      x = r * Math.sin(phi) * Math.cos(theta) * 1.35;
+      y = r * Math.cos(phi) * 0.92;
+      z = r * Math.sin(phi) * Math.sin(theta);
+    } else if (shape === "neural") {
+      const layer = i % 5;
+      const lx = (layer - 2) * 1.35;
+      const angle = (i * 0.47) % (Math.PI * 2);
+      const rad = 0.55 + ((i * 13) % 10) * 0.12;
+      x = lx + Math.sin(i) * 0.08;
+      y = Math.cos(angle) * rad;
+      z = Math.sin(angle) * rad;
+    } else if (shape === "surface") {
+      const gx = ((i % 55) / 54 - 0.5) * 6.0;
+      const gz = (Math.floor(i / 55) / Math.ceil(count / 55) - 0.5) * 4.0;
+      x = gx;
+      z = gz;
+      y = Math.sin(gx * 1.1) * Math.cos(gz * 1.2) * 1.1;
+    } else if (shape === "financial") {
+      const gx = ((i % 60) / 59 - 0.5) * 6.2;
+      const gz = (Math.floor(i / 60) / Math.ceil(count / 60) - 0.5) * 3.8;
+      x = gx;
+      z = gz;
+      y = Math.exp(-0.22 * (gx * gx + gz * gz)) * 1.85 - 0.55 + Math.sin(gx * 1.8) * 0.22;
+    } else {
+      const cluster = i % 7;
+      const cx = Math.cos(cluster * 0.9) * 2.4;
+      const cy = Math.sin(cluster * 1.3) * 1.2;
+      const cz = Math.sin(cluster * 0.7) * 1.3;
+      x = cx + Math.sin(i * 1.7) * 0.65;
+      y = cy + Math.cos(i * 1.3) * 0.55;
+      z = cz + Math.sin(i * 2.1) * 0.65;
+    }
 
-    // Neural layers (4 vertical columns)
-    const layer = i % 4;
-    const nodeInLayer = Math.floor(i / 4) % 9;
-    neural[i * 3] = (layer - 1.5) * 1.45 + Math.sin(i) * 0.08;
-    neural[i * 3 + 1] = ((nodeInLayer - 4) / 4) * 1.55 + Math.cos(i * 1.3) * 0.08;
-    neural[i * 3 + 2] = Math.sin(u * 3 + layer) * 0.45;
-
-    // Mathematical saddle / wave surface
-    const gx = ((i % 45) / 44 - 0.5) * 5.0;
-    const gz = (Math.floor(i / 45) / 40 - 0.5) * 4.0;
-    surface[i * 3] = gx;
-    surface[i * 3 + 1] = Math.sin(gx * 1.3) * Math.cos(gz * 1.3) * 1.05;
-    surface[i * 3 + 2] = gz;
-
-    // Financial implied volatility smile surface
-    const strike = ((i % 45) / 44 - 0.5) * 4.8;
-    const tenor = (Math.floor(i / 45) / 40 - 0.5) * 3.8;
-    financial[i * 3] = strike;
-    financial[i * 3 + 1] = 0.25 * (strike * strike) - 0.22 * tenor - 0.65;
-    financial[i * 3 + 2] = tenor;
-
-    // Constellation of 6 project clusters
-    const c = clusters[i % clusters.length];
-    const cr = 0.45 * Math.pow(v, 0.5);
-    constellation[i * 3] = c[0] + cr * Math.cos(theta);
-    constellation[i * 3 + 1] = c[1] + cr * Math.sin(theta);
-    constellation[i * 3 + 2] = c[2] + cr * Math.cos(phi);
+    out[i * 3] = x;
+    out[i * 3 + 1] = y;
+    out[i * 3 + 2] = z;
   }
-
-  return { rt, cloud, neural, surface, financial, constellation };
+  return out;
 }
 
-export default function RTParticleStage({
-  lang,
-  reducedMotion,
-  onSkip,
-}: {
-  lang: "fr" | "en";
-  reducedMotion: boolean;
-  onSkip: () => void;
-}) {
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const [shape, setShape] = useState<MorphShape>("rt");
-  const [webglActive, setWebglActive] = useState(true);
-  const shapeRef = useRef<MorphShape>("rt");
-  const pointerRef = useRef({ x: 0, y: 0 });
+export function RTParticleStage({ theme, lang }: RTParticleStageProps) {
+  const mountRef = useRef<HTMLDivElement>(null);
+  const [shape, setShape] = useState<StageShape>("rt");
+  const shapeRef = useRef<StageShape>("rt");
+  const themeRef = useRef(theme);
+  const [fallback, setFallback] = useState(false);
 
   useEffect(() => {
     shapeRef.current = shape;
   }, [shape]);
 
   useEffect(() => {
-    if (reducedMotion) return;
-    const order: MorphShape[] = ["rt", "cloud", "neural", "surface", "financial", "constellation"];
-    const id = window.setInterval(() => {
-      setShape((prev) => order[(order.indexOf(prev) + 1) % order.length]);
-    }, 3600);
-    return () => window.clearInterval(id);
-  }, [reducedMotion]);
+    themeRef.current = theme;
+  }, [theme]);
+
+  const shapeLabel = useMemo(() => {
+    const found = SHAPE_OPTIONS.find((s) => s.id === shape);
+    return found ? (lang === "fr" ? found.labelFr : found.labelEn) : "";
+  }, [shape, lang]);
 
   useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
+    const host = mountRef.current;
+    if (!host) return;
 
-    let renderer: THREE.WebGLRenderer | null = null;
-    try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
-    } catch {
-      queueMicrotask(() => setWebglActive(false));
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      requestAnimationFrame(() => setFallback(true));
       return;
     }
 
-    const width = el.clientWidth || 800;
-    const height = el.clientHeight || 420;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(width, height);
-    el.innerHTML = "";
-    el.appendChild(renderer.domElement);
-
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(44, width / height, 0.1, 100);
-    camera.position.z = 6.2;
-
-    const targets = buildTargets();
-    const positions = new Float32Array(targets.rt);
-    const colors = new Float32Array(COUNT * 3);
-    const c1 = new THREE.Color("#E2E8F0");
-    const c2 = new THREE.Color("#22D3EE");
-    const c3 = new THREE.Color("#818CF8");
-    for (let i = 0; i < COUNT; i++) {
-      const mix = i % 3 === 0 ? c1 : i % 3 === 1 ? c2 : c3;
-      colors[i * 3] = mix.r;
-      colors[i * 3 + 1] = mix.g;
-      colors[i * 3 + 2] = mix.b;
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+    } catch {
+      requestAnimationFrame(() => setFallback(true));
+      return;
     }
 
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-    geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+    const width = host.clientWidth || 600;
+    const height = host.clientHeight || 400;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(width, height);
+    renderer.setClearColor(0x000000, 0);
+    host.innerHTML = "";
+    host.appendChild(renderer.domElement);
+    renderer.domElement.style.width = "100%";
+    renderer.domElement.style.height = "100%";
+    renderer.domElement.style.display = "block";
 
-    const material = new THREE.PointsMaterial({
-      size: 0.055,
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
+    camera.position.set(0, 0.1, 7.2);
+
+    const isMobile = window.innerWidth < 768;
+    const count = isMobile ? 1400 : 2800;
+
+    const targetCache: Record<StageShape, Float32Array> = {
+      rt: buildShapeTargets(count, "rt"),
+      cloud: buildShapeTargets(count, "cloud"),
+      neural: buildShapeTargets(count, "neural"),
+      surface: buildShapeTargets(count, "surface"),
+      financial: buildShapeTargets(count, "financial"),
+      constellation: buildShapeTargets(count, "constellation"),
+    };
+
+    const currentPos = new Float32Array(targetCache.rt);
+    const colors = new Float32Array(count * 3);
+
+    const paintColors = (isDark: boolean) => {
+      const c1 = new THREE.Color(isDark ? "#E2E8F0" : "#080F2D");
+      const c2 = new THREE.Color(isDark ? "#60A5FA" : "#171D76");
+      const c3 = new THREE.Color(isDark ? "#22D3EE" : "#008C96");
+      for (let i = 0; i < count; i++) {
+        const mixT = (i % 97) / 96;
+        const c =
+          mixT < 0.45
+            ? c1.clone().lerp(c2, mixT / 0.45)
+            : c2.clone().lerp(c3, (mixT - 0.45) / 0.55);
+        colors[i * 3] = c.r;
+        colors[i * 3 + 1] = c.g;
+        colors[i * 3 + 2] = c.b;
+      }
+    };
+    paintColors(themeRef.current === "dark");
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(currentPos, 3));
+    geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+
+    const ptsMat = new THREE.PointsMaterial({
+      size: isMobile ? 0.055 : 0.048,
       vertexColors: true,
       transparent: true,
-      opacity: 0.9,
+      opacity: 0.92,
       depthWrite: false,
     });
+    const pointCloud = new THREE.Points(geo, ptsMat);
+    scene.add(pointCloud);
 
-    const points = new THREE.Points(geometry, material);
-    scene.add(points);
+    // Subtle polygonal wireframe mesh behind/around the particles
+    const linkPairs = 220;
+    const linePos = new Float32Array(linkPairs * 6);
+    const lineGeo = new THREE.BufferGeometry();
+    lineGeo.setAttribute("position", new THREE.BufferAttribute(linePos, 3));
+    const lineMat = new THREE.LineBasicMaterial({
+      color: themeRef.current === "dark" ? "#60A5FA" : "#394663",
+      transparent: true,
+      opacity: themeRef.current === "dark" ? 0.24 : 0.16,
+    });
+    const lineSegments = new THREE.LineSegments(lineGeo, lineMat);
+    scene.add(lineSegments);
 
-    let visible = true;
-    const obs = new IntersectionObserver(
-      (entries) => {
-        visible = entries[0]?.isIntersecting ?? true;
-      },
-      { threshold: 0.05 },
-    );
-    obs.observe(el);
+    const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
+    const onPointerMove = (e: PointerEvent) => {
+      const rect = host.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      pointer.tx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+      pointer.ty = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+    };
+    host.addEventListener("pointermove", onPointerMove, { passive: true });
 
     const onResize = () => {
-      if (!el || !renderer) return;
-      const w = el.clientWidth || 800;
-      const h = el.clientHeight || 420;
+      if (!host) return;
+      const w = host.clientWidth || 600;
+      const h = host.clientHeight || 400;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
     };
     window.addEventListener("resize", onResize);
 
-    let raf = 0;
-    const animate = () => {
-      raf = window.requestAnimationFrame(animate);
-      if (!visible || !renderer) return;
-      const target = targets[shapeRef.current];
-      const attr = geometry.getAttribute("position") as THREE.BufferAttribute;
-      const arr = attr.array as Float32Array;
-      const speed = reducedMotion ? 0.25 : 0.08;
-      for (let i = 0; i < arr.length; i++) {
-        arr[i] += (target[i] - arr[i]) * speed;
+    let lastTheme = themeRef.current;
+    let paused = document.hidden;
+    const onVis = () => {
+      paused = document.hidden;
+    };
+    document.addEventListener("visibilitychange", onVis);
+
+    let rafId = 0;
+    const clock = new THREE.Clock();
+    let time = 0;
+
+    const tick = () => {
+      rafId = requestAnimationFrame(tick);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      if (paused) return;
+      time += dt;
+
+      if (lastTheme !== themeRef.current) {
+        lastTheme = themeRef.current;
+        paintColors(lastTheme === "dark");
+        geo.attributes.color.needsUpdate = true;
+        lineMat.color.set(lastTheme === "dark" ? "#60A5FA" : "#394663");
+        lineMat.opacity = lastTheme === "dark" ? 0.24 : 0.16;
       }
-      attr.needsUpdate = true;
-      points.rotation.y += (pointerRef.current.x * 0.45 - points.rotation.y) * 0.05 + (reducedMotion ? 0 : 0.0022);
-      points.rotation.x += (-pointerRef.current.y * 0.3 - points.rotation.x) * 0.05;
+
+      const target = targetCache[shapeRef.current];
+      const posAttr = geo.attributes.position as THREE.BufferAttribute;
+      const k = 1 - Math.exp(-dt * 4.2);
+
+      for (let i = 0; i < count; i++) {
+        const ix = i * 3;
+        const breathe = Math.sin(time * 1.1 + i * 0.02) * 0.025;
+        currentPos[ix] += (target[ix] - currentPos[ix]) * k;
+        currentPos[ix + 1] += (target[ix + 1] + breathe - currentPos[ix + 1]) * k;
+        currentPos[ix + 2] += (target[ix + 2] - currentPos[ix + 2]) * k;
+      }
+      posAttr.needsUpdate = true;
+
+      for (let l = 0; l < linkPairs; l++) {
+        const a = ((l * 13) % count) * 3;
+        const b = ((l * 13 + 19) % count) * 3;
+        const base = l * 6;
+        linePos[base] = currentPos[a];
+        linePos[base + 1] = currentPos[a + 1];
+        linePos[base + 2] = currentPos[a + 2];
+        linePos[base + 3] = currentPos[b];
+        linePos[base + 4] = currentPos[b + 1];
+        linePos[base + 5] = currentPos[b + 2];
+      }
+      lineGeo.attributes.position.needsUpdate = true;
+
+      pointer.x += (pointer.tx - pointer.x) * 0.06;
+      pointer.y += (pointer.ty - pointer.y) * 0.06;
+
+      pointCloud.rotation.y = pointer.x * 0.24 + Math.sin(time * 0.35) * 0.08;
+      pointCloud.rotation.x = -pointer.y * 0.14;
+      lineSegments.rotation.copy(pointCloud.rotation);
+
       renderer.render(scene, camera);
     };
-    animate();
+    tick();
 
     return () => {
-      window.cancelAnimationFrame(raf);
+      cancelAnimationFrame(rafId);
+      host.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("resize", onResize);
-      obs.disconnect();
-      geometry.dispose();
-      material.dispose();
-      renderer?.dispose();
+      document.removeEventListener("visibilitychange", onVis);
+      geo.dispose();
+      ptsMat.dispose();
+      lineGeo.dispose();
+      lineMat.dispose();
+      renderer.dispose();
     };
-  }, [reducedMotion]);
+  }, []);
 
   return (
     <div className="relative w-full">
       <div
-        ref={containerRef}
-        className="h-[44vh] min-h-[320px] w-full sm:h-[58vh] sm:min-h-[460px]"
-        onPointerMove={(e) => {
-          const rect = e.currentTarget.getBoundingClientRect();
-          pointerRef.current = {
-            x: ((e.clientX - rect.left) / rect.width - 0.5) * 2,
-            y: ((e.clientY - rect.top) / rect.height - 0.5) * 2,
-          };
-        }}
-        aria-label={lang === "fr" ? "Scène interactive de particules RT" : "Interactive RT particle stage"}
-      />
-      {!webglActive && (
-        <div className="flex h-[320px] items-center justify-center p-6 text-center font-editorial text-2xl italic text-[var(--muted)]">
-          RT · Exploring Intelligence
-        </div>
-      )}
-      <div className="hairline-t flex flex-wrap items-center justify-between gap-2 pt-3 text-xs">
-        <div className="flex flex-wrap gap-1.5">
-          {(Object.keys(SHAPE_LABELS) as MorphShape[]).map((key) => (
+        ref={mountRef}
+        aria-label={shapeLabel}
+        className="relative h-[300px] w-full sm:h-[360px] lg:h-[410px]"
+      >
+        {fallback && (
+          <div className="flex h-full items-center justify-center">
+            <span className="font-editorial text-[9rem] font-bold tracking-tight text-[var(--accent-indigo)]">
+              RT
+            </span>
+          </div>
+        )}
+      </div>
+
+      {/* 6-button horizontal morph selector bar */}
+      <div
+        role="tablist"
+        aria-label={lang === "fr" ? "Formes du champ de particules" : "Particle field shapes"}
+        className="mt-2 flex flex-wrap items-center justify-center gap-2 lg:justify-start"
+      >
+        {SHAPE_OPTIONS.map((opt) => {
+          const active = shape === opt.id;
+          return (
             <button
-              key={key}
+              key={opt.id}
               type="button"
-              onClick={() => setShape(key)}
-              className={`rounded-full px-3 py-1 font-mono-tech text-[11px] transition ${
-                shape === key
-                  ? "bg-[var(--accent-hero)] text-white"
-                  : "text-[var(--muted)] hover:text-[var(--ink)]"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setShape(opt.id)}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-all ${
+                active
+                  ? "border-[var(--accent-teal)] bg-[var(--accent-teal)] text-white shadow-sm"
+                  : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]"
               }`}
             >
-              {SHAPE_LABELS[key][lang]}
+              <span aria-hidden="true" className="text-[11px] opacity-85">
+                {opt.icon}
+              </span>
+              <span>{lang === "fr" ? opt.labelFr : opt.labelEn}</span>
             </button>
-          ))}
-        </div>
-        <button
-          type="button"
-          onClick={onSkip}
-          className="font-mono-tech text-[11px] uppercase tracking-wider text-[var(--muted)] underline-offset-4 hover:text-[var(--ink)] hover:underline"
-        >
-          {lang === "fr" ? "Passer l'intro ↓" : "Skip intro ↓"}
-        </button>
+          );
+        })}
       </div>
     </div>
   );

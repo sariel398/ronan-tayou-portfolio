@@ -1,48 +1,78 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Bot, Briefcase, Command, ExternalLink, FileText, Moon, Sparkles, Sun } from "lucide-react";
-import LivingBackground from "@/components/LivingBackground";
-import RTParticleStage from "@/components/RTParticleStage";
-import RTMonogram from "@/components/RTMonogram";
-import ScrollReveal from "@/components/ScrollReveal";
-import CommandPalette from "@/components/CommandPalette";
-import ProjectUniverse from "@/components/ProjectUniverse";
+import React, { useEffect, useState } from "react";
+import { ArrowRight, Briefcase, ExternalLink, FlaskConical, Landmark, Moon, Search, Sun } from "lucide-react";
 import AetherCaseStudy from "@/components/AetherCaseStudy";
-import MultimodalVisionStudy from "@/components/MultimodalVisionStudy";
-import LeDomeDataStory from "@/components/LeDomeDataStory";
-import InteractiveLab from "@/components/InteractiveLab";
 import AskRonanPanel from "@/components/AskRonanPanel";
+import CommandPalette from "@/components/CommandPalette";
+import InteractiveLab from "@/components/InteractiveLab";
+import LeDomeDataStory from "@/components/LeDomeDataStory";
+import { LivingBackground } from "@/components/LivingBackground";
+import MultimodalVisionStudy from "@/components/MultimodalVisionStudy";
+import { ProjectUniverse } from "@/components/ProjectUniverse";
+import { RTMonogram } from "@/components/RTMonogram";
+import { RTParticleStage } from "@/components/RTParticleStage";
+import ScrollReveal from "@/components/ScrollReveal";
 
-export default function PortfolioPage() {
+export default function HomePage() {
   const [lang, setLang] = useState<"fr" | "en">("fr");
-  const [theme, setTheme] = useState<"light" | "dark">("dark");
+  const [theme, setTheme] = useState<"light" | "dark">("light");
   const [recruiterMode, setRecruiterMode] = useState(false);
-  const [motionEnabled, setMotionEnabled] = useState(true);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState("home");
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
   }, [theme]);
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("mode") === "recruiter") {
-      queueMicrotask(() => setRecruiterMode(true));
-    }
+    const id = requestAnimationFrame(() => {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("mode") === "recruiter") {
+        setRecruiterMode(true);
+      }
+      const qLang = params.get("lang");
+      if (qLang === "en" || qLang === "fr") {
+        setLang(qLang);
+      }
+    });
+    return () => cancelAnimationFrame(id);
+  }, []);
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        setPaletteOpen((prev) => !prev);
+        setPaletteOpen((v) => !v);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const navLinks = [
+  useEffect(() => {
+    const ids = ["home", "projects", "aether", "lab", "vision", "esoptron", "about"];
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setActiveSection(entry.target.id);
+          }
+        }
+      },
+      { rootMargin: "-35% 0px -45% 0px" }
+    );
+
+    ids.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+    return () => observer.disconnect();
+  }, []);
+
+  const navItems = [
     { href: "#projects", label: lang === "fr" ? "Projets" : "Projects" },
-    { href: "#case-aether", label: "Aether" },
+    { href: "#aether", label: "Aether" },
     { href: "#lab", label: lang === "fr" ? "Labo" : "Lab" },
     { href: "#esoptron", label: "Esoptron" },
     { href: "#about", label: lang === "fr" ? "Parcours" : "About" },
@@ -50,352 +80,263 @@ export default function PortfolioPage() {
   ];
 
   return (
-    <div className="relative min-h-screen pb-24 md:pb-0">
-      <LivingBackground theme={theme} motionEnabled={motionEnabled && !recruiterMode} />
+    <div className="relative min-h-screen text-[var(--text)]">
+      <LivingBackground theme={theme} activeSection={activeSection} />
 
-      <CommandPalette lang={lang} open={paletteOpen} onClose={() => setPaletteOpen(false)} />
-
-      {/* Minimal Floating Header */}
-      <header className="sticky top-0 z-30 bg-[var(--bg)]/80 backdrop-blur-xl">
-        <div className="hairline-b mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5 sm:px-8">
+      {/* Reference A Header */}
+      <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--bg)]/88 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
           <a href="#home" className="flex items-center gap-3">
-            <RTMonogram size={32} className="text-[var(--ink)]" />
-            <span className="font-mono-tech text-[11px] uppercase tracking-[0.18em] text-[var(--muted)] hidden lg:inline">
+            <RTMonogram size={30} variant="header" />
+            <span className="h-5 w-px bg-[var(--border-strong)]" aria-hidden="true" />
+            <span className="font-mono-tech text-[11px] font-medium tracking-[0.22em] text-[var(--text-muted)] uppercase">
               Exploring Intelligence
             </span>
           </a>
 
-          <nav className="hidden items-center gap-6 text-xs font-medium lg:flex" aria-label="Primary Navigation">
-            {navLinks.map((item) => (
-              <a key={item.href} href={item.href} className="text-[var(--muted)] transition hover:text-[var(--ink)]">
+          <nav aria-label="Primary navigation" className="hidden items-center gap-6 lg:flex">
+            {navItems.map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                className="text-sm font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--accent-indigo)]"
+              >
                 {item.label}
               </a>
             ))}
           </nav>
 
-          <div className="flex items-center gap-2 text-xs">
+          <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setPaletteOpen(true)}
-              className="flex items-center gap-1 rounded-full bg-[var(--surface-subtle)] px-3 py-1.5 font-mono-tech text-[11px] text-[var(--muted)] hover:text-[var(--ink)]"
-              aria-label="Open Command Palette"
-            >
-              <Command className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">⌘K</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setRecruiterMode((r) => !r)}
-              className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 font-mono-tech text-[11px] font-medium transition ${
+              onClick={() => setRecruiterMode((v) => !v)}
+              aria-pressed={recruiterMode}
+              className={`hidden items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors sm:inline-flex ${
                 recruiterMode
-                  ? "bg-[var(--accent-hero)] text-white"
-                  : "bg-[var(--surface-subtle)] text-[var(--muted)] hover:text-[var(--ink)]"
+                  ? "border-[var(--accent-teal)] bg-[var(--accent-teal)] text-white"
+                  : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]"
               }`}
             >
               <Briefcase className="h-3.5 w-3.5" />
-              <span>{lang === "fr" ? "Mode Recruteur" : "Recruiter Mode"}</span>
+              <span>{lang === "fr" ? "Mode recruteur" : "Recruiter mode"}</span>
             </button>
 
             <button
               type="button"
               onClick={() => setLang((l) => (l === "fr" ? "en" : "fr"))}
-              className="rounded-full bg-[var(--surface-subtle)] px-3 py-1.5 font-mono-tech text-[11px] font-medium"
+              className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)]"
+              aria-label="Toggle language"
             >
               {lang.toUpperCase()}
             </button>
 
             <button
               type="button"
-              onClick={() => setMotionEnabled((m) => !m)}
-              className={`rounded-full p-2 transition ${
-                motionEnabled
-                  ? "bg-[var(--surface-subtle)] text-[var(--accent-hero)]"
-                  : "bg-[var(--surface-subtle)] text-[var(--muted)]"
-              }`}
-              aria-label="Toggle background motion"
-              title={lang === "fr" ? "Activer / réduire les animations" : "Toggle background motion"}
+              onClick={() => setTheme((t) => (t === "light" ? "dark" : "light"))}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)]"
+              aria-label={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
             >
-              <Sparkles className="h-3.5 w-3.5" />
+              {theme === "light" ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
             </button>
 
             <button
               type="button"
-              onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
-              className="rounded-full bg-[var(--surface-subtle)] p-2"
-              aria-label="Toggle theme"
+              onClick={() => setPaletteOpen(true)}
+              className="hidden items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-muted)] transition-colors hover:border-[var(--border-strong)] md:inline-flex"
+              aria-label="Open command palette"
             >
-              {theme === "dark" ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+              <Search className="h-3 w-3" />
+              <span className="font-mono-tech">⌘K</span>
             </button>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl space-y-24 px-4 pt-10 pb-20 sm:space-y-32 sm:px-8 sm:pt-16">
-        {/* Recruiter Fast-Access Banner */}
-        {recruiterMode && (
-          <section
-            data-testid="recruiter-summary"
-            className="rounded-2xl border border-[var(--accent-hero)] bg-[var(--surface-elev)] p-6"
-          >
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div className="space-y-1.5">
-                <span className="font-mono-tech text-[11px] uppercase tracking-[0.2em] text-[var(--accent-hero)]">
-                  {lang === "fr" ? "Mode Recruteur · Accès Direct" : "Recruiter Mode · Fast Brief"}
-                </span>
-                <h2 className="font-editorial text-3xl">
-                  Ronan Tayou — AI, Data Science &amp; Quantitative Finance
-                </h2>
-                <p className="text-sm text-[var(--muted)]">
-                  {lang === "fr"
-                    ? "Étudiant Bachelor 3 Data & IA à l'ECE Paris · Disponible pour un stage à partir du 5 avril 2027."
-                    : "Bachelor 3 AI & Data Science student at ECE Paris · Seeking an internship from April 5, 2027."}
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2 text-xs">
-                <a
-                  href="https://github.com/sariel398"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 rounded-full bg-[var(--ink)] px-4 py-2 font-semibold text-[var(--bg)]"
-                >
-                  GitHub <ExternalLink className="h-3.5 w-3.5" />
-                </a>
-                <a
-                  href="https://www.linkedin.com/in/ronan-tayou-3a7915335/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-subtle)] px-4 py-2 font-semibold"
-                >
-                  LinkedIn <ExternalLink className="h-3.5 w-3.5" />
-                </a>
-                <a
-                  href="https://sariel398.github.io/aether-quant-ai-showcase/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-subtle)] px-4 py-2 font-semibold"
-                >
-                  Aether Showcase <ExternalLink className="h-3.5 w-3.5" />
-                </a>
-              </div>
-            </div>
-            <div className="hairline-t mt-4 grid gap-4 pt-4 text-xs sm:grid-cols-3">
-              <div>
-                <strong>Aether Quant AI:</strong> 124,059 LOC · 1,040 Python + 44 FE + 6 Swift tests · 30m endurance (0 errors)
-              </div>
-              <div>
-                <strong>Multimodal Vision:</strong> CLIP (1,044-D) &amp; SigLIP2 (788-D) + 20-D Depth Pro 2 on FER2013
-              </div>
-              <div>
-                <strong>Le Dôme (Data Mining):</strong> R² = 0.692 · -40.48% MAE · 9 commits &amp; 3 merged PRs
-              </div>
-            </div>
-          </section>
-        )}
+      {recruiterMode && (
+        <div className="border-b border-[var(--border)] bg-[var(--bg-soft)] px-5 py-2.5 text-center text-xs text-[var(--text-secondary)]">
+          <span className="font-semibold text-[var(--accent-teal)]">
+            {lang === "fr" ? "Mode Recruteur actif :" : "Recruiter Mode active:"}
+          </span>{" "}
+          {lang === "fr"
+            ? "Recherche d'un stage à partir du 5 avril 2027 (IA, Data Science & Finance Quantitative) — faits vérifiables & preuves techniques."
+            : "Seeking an internship from April 5, 2027 (AI, Data Science & Quantitative Finance) — verified facts & technical evidence."}
+        </div>
+      )}
 
-        {/* Monumental Editorial Hero + Frameless 3D RT Stage */}
-        <section id="home" className="space-y-8">
-          <div className="reading-veil space-y-6 rounded-3xl px-5 py-6 sm:px-8 sm:py-8">
-            <div className="flex flex-wrap items-center justify-between gap-2 font-mono-tech text-[11px] uppercase tracking-[0.22em] text-[var(--muted)]">
-              <span className="text-[var(--accent-hero)]">
-                Artificial Intelligence · Data Science · Quantitative Finance
-              </span>
-              <span>ECE Paris · Stage Avril 2027</span>
-            </div>
-
-            <h1
-              className="font-editorial leading-[0.9] tracking-[-0.03em]"
-              style={{ fontSize: "clamp(3.6rem, 11vw, 9.2rem)" }}
-            >
-              RONAN <span className="italic text-[var(--accent-hero)]">TAYOU</span>
+      <main className="pb-24">
+        {/* Reference A Asymmetric Hero */}
+        <section
+          id="home"
+          className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-8 px-5 pt-12 pb-10 sm:px-8 lg:grid-cols-12 lg:pt-16 lg:pb-14"
+        >
+          <div className="min-w-0 space-y-6 lg:col-span-6">
+            <h1 className="font-editorial text-5xl leading-[0.98] font-bold tracking-tight text-[var(--text)] sm:text-6xl lg:text-[4.5rem]">
+              Ronan Tayou
             </h1>
 
-            <div className="grid gap-6 lg:grid-cols-12 lg:items-end">
-              <p className="text-base leading-relaxed text-[var(--muted)] sm:text-lg lg:col-span-7">
-                {lang === "fr"
-                  ? "Explorer l'intelligence par l'ingénierie interactive. Systèmes quantitatifs déterministes, vision par ordinateur multimodale et interfaces scientifiques vérifiables."
-                  : "Exploring intelligence through interactive engineering. Deterministic quantitative systems, multimodal computer vision, and verifiable scientific interfaces."}
-              </p>
-              <div className="flex flex-wrap gap-3 lg:col-span-5 lg:justify-end">
-                <a
-                  href="#projects"
-                  className="rounded-full bg-[var(--ink)] px-6 py-3 text-sm font-semibold text-[var(--bg)] transition hover:opacity-90"
-                >
-                  {lang === "fr" ? "Explorer les projets" : "Explore Projects"}
-                </a>
-                <a
-                  href="#lab"
-                  className="rounded-full bg-[var(--surface-subtle)] px-6 py-3 text-sm font-semibold transition hover:opacity-80"
-                >
-                  {lang === "fr" ? "Ouvrir le Labo" : "Open Lab"}
-                </a>
-              </div>
+            <p className="font-editorial text-2xl leading-[1.2] font-medium text-[var(--text-secondary)] sm:text-3xl">
+              {lang === "fr"
+                ? "Explorer l'intelligence par l'ingénierie interactive."
+                : "Exploring intelligence through interactive engineering."}
+            </p>
+
+            <p className="text-base font-normal text-[var(--text-muted)]">
+              {lang === "fr"
+                ? "IA, Data Science & Finance Quantitative · ECE Paris"
+                : "AI, Data Science & Quantitative Finance · ECE Paris"}
+            </p>
+
+            <div className="flex flex-wrap items-center gap-3.5 pt-2">
+              <a
+                href="#projects"
+                className="inline-flex items-center gap-2 rounded-lg bg-[var(--accent-indigo)] px-5 py-3 text-sm font-medium text-white shadow-sm transition-colors hover:bg-[var(--accent-indigo-hover)]"
+              >
+                <span>{lang === "fr" ? "Explorer les projets" : "Explore projects"}</span>
+                <ArrowRight className="h-4 w-4" />
+              </a>
+
+              <a
+                href="#lab"
+                className="inline-flex items-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-5 py-3 text-sm font-medium text-[var(--text)] transition-colors hover:border-[var(--accent-indigo)]"
+              >
+                <FlaskConical className="h-4 w-4 text-[var(--accent-teal)]" />
+                <span>{lang === "fr" ? "Ouvrir le labo" : "Open the lab"}</span>
+              </a>
             </div>
           </div>
 
-          <RTParticleStage
-            lang={lang}
-            reducedMotion={recruiterMode}
-            onSkip={() => {
-              document.getElementById("projects")?.scrollIntoView({ behavior: "smooth" });
-            }}
-          />
+          <div className="min-w-0 lg:col-span-6">
+            <RTParticleStage theme={theme} lang={lang} />
+          </div>
         </section>
 
-        {/* Projects Universe */}
+        {/* Reference A Illustrated Projects */}
         <ScrollReveal>
-          <ProjectUniverse lang={lang} />
+          <ProjectUniverse lang={lang} recruiterMode={recruiterMode} />
         </ScrollReveal>
 
-        {/* Case Studies */}
+        {/* Aether Quant AI Flagship Case Study */}
         <ScrollReveal>
-          <AetherCaseStudy lang={lang} />
-        </ScrollReveal>
-        <ScrollReveal>
-          <MultimodalVisionStudy lang={lang} />
-        </ScrollReveal>
-        <ScrollReveal>
-          <LeDomeDataStory lang={lang} />
+          <div id="aether" className="mx-auto max-w-6xl px-5 sm:px-8">
+            <AetherCaseStudy lang={lang} />
+          </div>
         </ScrollReveal>
 
-        {/* Interactive Engineering Lab */}
+        {/* Interactive Scientific Lab */}
         <ScrollReveal>
-          <InteractiveLab lang={lang} />
+          <div id="lab" className="mx-auto max-w-6xl px-5 sm:px-8">
+            <InteractiveLab lang={lang} />
+          </div>
         </ScrollReveal>
 
-        {/* Ask Ronan Assistant */}
+        {/* Le Dôme Empirical Econometrics Story */}
         <ScrollReveal>
-          <AskRonanPanel lang={lang} />
+          <div className="mx-auto max-w-6xl px-5 sm:px-8">
+            <LeDomeDataStory lang={lang} />
+          </div>
         </ScrollReveal>
 
-        {/* Personal & About Section */}
+        {/* Multimodal Vision Section (Wave 2 will upgrade to Reference B) */}
         <ScrollReveal>
-          <section id="about" className="hairline-t pt-20 sm:pt-28">
-            <div className="reading-veil grid gap-10 rounded-3xl px-5 py-6 sm:grid-cols-12 sm:px-8 sm:py-8">
-            <div className="space-y-5 sm:col-span-8">
-              <span className="font-mono-tech text-[11px] uppercase tracking-[0.22em] text-[var(--accent-hero)]">
-                07 · {lang === "fr" ? "À propos & Parcours" : "About & Background"}
-              </span>
-              <h2 className="font-editorial text-4xl tracking-tight sm:text-5xl">
-                {lang === "fr" ? "Rigueur quantitative & curiosité technique" : "Quantitative rigor & engineering curiosity"}
-              </h2>
-              <p className="text-sm leading-relaxed text-[var(--muted)] sm:text-base">
-                {lang === "fr"
-                  ? "Ce qui m'intéresse, c'est de relier la théorie mathématique et la réalité des systèmes en production : calculer une valorisation multidevise sans erreur d'arrondi, éviter toute fuite temporelle dans un backtest ou un scaler ML, et rendre ces mécanismes inspectables."
-                  : "What drives my work is bridging mathematical theory and production systems: computing multicurrency valuations without rounding drift, preventing temporal leakage in backtests or ML scalers, and making complex mechanisms inspectable."}
-              </p>
+          <div id="vision" className="mx-auto max-w-6xl px-5 sm:px-8">
+            <MultimodalVisionStudy lang={lang} />
+          </div>
+        </ScrollReveal>
 
-              <div id="resume" className="hairline-t grid gap-6 pt-6 sm:grid-cols-2">
-                <div>
-                  <div className="flex items-center gap-2 font-semibold">
-                    <FileText className="h-4 w-4 text-[var(--accent-hero)]" />
-                    <span>ECE Paris — Bachelor 3 Data &amp; IA</span>
+        {/* Esoptron Section (Wave 2 will upgrade to Reference C) */}
+        <ScrollReveal>
+          <div id="esoptron" className="mx-auto max-w-6xl px-5 sm:px-8">
+            <div id="ask-ronan">
+              <AskRonanPanel lang={lang} />
+            </div>
+          </div>
+        </ScrollReveal>
+
+        {/* Reference C À PROPOS & PARCOURS */}
+        <ScrollReveal>
+          <section id="about" className="mx-auto max-w-6xl px-5 pt-20 sm:px-8">
+            <div className="hairline-t pt-12">
+              <div className="grid items-center gap-8 lg:grid-cols-12">
+                <div className="space-y-4 lg:col-span-9">
+                  <div className="flex items-center gap-4">
+                    <span className="font-mono-tech text-xs font-medium tracking-[0.2em] text-[var(--text-muted)] uppercase">
+                      {lang === "fr" ? "À propos & parcours" : "About & Background"}
+                    </span>
+                    <span className="h-[2px] w-12 bg-[var(--accent-cyan)]" aria-hidden="true" />
                   </div>
-                  <p className="mt-1 text-xs text-[var(--muted)]">
-                    {lang === "fr" ? "Stage recherché dès le 5 avril 2027" : "Seeking internship from April 5, 2027"} · Python, ML, Quantitative Finance, SQL, TypeScript, Swift.
-                  </p>
+
+                  <h2 className="font-editorial text-3xl font-bold tracking-tight text-[var(--text)] sm:text-4xl">
+                    {lang === "fr"
+                      ? "Rigueur quantitative & curiosité technique"
+                      : "Quantitative rigor & technical curiosity"}
+                  </h2>
+
+                  <div className="flex items-start gap-3 text-base text-[var(--text-secondary)]">
+                    <Landmark className="mt-1 h-4 w-4 shrink-0 text-[var(--accent-teal)]" />
+                    <p>
+                      <strong className="font-semibold text-[var(--text)]">ECE Paris</strong> —{" "}
+                      {lang === "fr"
+                        ? "Bachelor Data & IA · En recherche de stage à partir du 5 avril 2027 en Intelligence Artificielle, Data Science et Finance Quantitative."
+                        : "Bachelor Data & AI · Seeking an internship starting April 5, 2027 in Artificial Intelligence, Data Science & Quantitative Finance."}
+                    </p>
+                  </div>
                 </div>
-                <div className="flex items-start justify-start sm:justify-end">
-                  <button
-                    type="button"
-                    onClick={() => setRecruiterMode(true)}
-                    className="rounded-full bg-[var(--surface-subtle)] px-5 py-2.5 font-mono-tech text-xs font-medium hover:opacity-80"
-                  >
-                    {lang === "fr" ? "Activer la vue recruteur" : "Enable Recruiter View"}
-                  </button>
+
+                <div className="flex justify-center lg:col-span-3 lg:justify-end">
+                  <RTMonogram variant="orbital" size={180} />
                 </div>
               </div>
             </div>
-
-            <div className="flex flex-col items-center justify-center rounded-2xl bg-[var(--surface-subtle)] p-8 text-center sm:col-span-4">
-              <RTMonogram size={68} className="text-[var(--ink)]" />
-              <p className="mt-4 font-editorial text-2xl">Ronan Tayou</p>
-            </div>
-            </div>
           </section>
         </ScrollReveal>
 
-        {/* Contact */}
-        <ScrollReveal>
-          <section id="contact" className="hairline-t pt-20 sm:pt-28">
-            <div className="reading-veil space-y-6 rounded-3xl px-5 py-6 sm:px-8 sm:py-8">
-            <span className="font-mono-tech text-[11px] uppercase tracking-[0.22em] text-[var(--accent-hero)]">
-              08 · Contact
+        {/* Reference C Compact Contact Strip */}
+        <section id="contact" className="mx-auto max-w-6xl px-5 pt-12 sm:px-8">
+          <div className="hairline-t flex flex-wrap items-center justify-between gap-4 pt-8">
+            <div className="flex flex-wrap items-center gap-4">
+              <span className="font-editorial text-xl font-bold text-[var(--text)]">
+                {lang === "fr" ? "Échanger sur un stage" : "Discuss an internship"}
+              </span>
+              <span className="hidden h-5 w-px bg-[var(--border-strong)] sm:inline-block" aria-hidden="true" />
+              <div className="flex flex-wrap items-center gap-2.5">
+                <a
+                  href="https://www.linkedin.com/in/ronan-tayou-3a7915335/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--accent-indigo)]"
+                >
+                  <span>LinkedIn</span>
+                  <ExternalLink className="h-3 w-3 opacity-70" />
+                </a>
+                <a
+                  href="https://github.com/sariel398"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--accent-indigo)]"
+                >
+                  <span>GitHub</span>
+                  <ExternalLink className="h-3 w-3 opacity-70" />
+                </a>
+                <a
+                  href="https://github.com/sariel398/aether-quant-ai-showcase"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-2 rounded-lg border border-[var(--accent-cyan)]/50 bg-[var(--surface)] px-3.5 py-2 text-xs font-medium text-[var(--accent-teal)] transition-colors hover:border-[var(--accent-teal)]"
+                >
+                  <span>Aether Showcase</span>
+                  <ExternalLink className="h-3 w-3 opacity-70" />
+                </a>
+              </div>
+            </div>
+
+            <span className="font-mono-tech text-xs text-[var(--text-muted)]">
+              © 2026 Ronan Tayou · Exploring Intelligence
             </span>
-            <h2 className="font-editorial text-4xl tracking-tight sm:text-6xl">
-              {lang === "fr" ? "Échanger sur un stage (Avril 2027)" : "Discuss an April 2027 Internship"}
-            </h2>
-            <p className="max-w-2xl text-sm leading-relaxed text-[var(--muted)]">
-              {lang === "fr"
-                ? "Disponible à partir du 5 avril 2027 en Intelligence Artificielle, Data Science, Data Engineering ou Finance Quantitative."
-                : "Available from April 5, 2027 across Artificial Intelligence, Data Science, Data Engineering, or Quantitative Finance."}
-            </p>
-            <div className="flex flex-wrap gap-3 text-sm">
-              <a
-                href="https://www.linkedin.com/in/ronan-tayou-3a7915335/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="rounded-full bg-[var(--accent-hero)] px-6 py-3 font-semibold text-white"
-              >
-                LinkedIn
-              </a>
-              <a
-                href="https://github.com/sariel398"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="rounded-full bg-[var(--surface-subtle)] px-6 py-3 font-semibold"
-              >
-                GitHub (@sariel398)
-              </a>
-              <a
-                href="https://sariel398.github.io/aether-quant-ai-showcase/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="rounded-full bg-[var(--surface-subtle)] px-6 py-3 font-semibold"
-              >
-                Aether Showcase
-              </a>
-            </div>
-            </div>
-          </section>
-        </ScrollReveal>
+          </div>
+        </section>
       </main>
 
-      {/* Discreet Desktop Esoptron Quick Access */}
-      <a
-        href="#esoptron"
-        className="fixed bottom-6 right-6 z-40 hidden items-center gap-2 rounded-full border border-[var(--rule)] bg-[var(--bg)]/85 px-4 py-2 font-mono-tech text-xs shadow-lg backdrop-blur-md transition hover:border-[var(--accent-hero)] md:inline-flex"
-      >
-        <Bot className="h-3.5 w-3.5 text-[var(--accent-hero)]" />
-        <span>Esoptron</span>
-      </a>
-
-      {/* Dedicated Mobile Floating Navigation Dock */}
-      <nav
-        aria-label="Mobile Quick Navigation"
-        className="fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 rounded-full border border-[var(--rule)] bg-[var(--bg)]/90 px-3 py-1.5 shadow-xl backdrop-blur-lg md:hidden"
-      >
-        <a href="#projects" className="rounded-full px-3 py-1.5 font-mono-tech text-[11px]">
-          {lang === "fr" ? "Projets" : "Work"}
-        </a>
-        <a href="#lab" className="rounded-full px-3 py-1.5 font-mono-tech text-[11px]">
-          {lang === "fr" ? "Labo" : "Lab"}
-        </a>
-        <a href="#esoptron" className="rounded-full px-3 py-1.5 font-mono-tech text-[11px]">
-          Esoptron
-        </a>
-        <button
-          type="button"
-          onClick={() => setPaletteOpen(true)}
-          className="rounded-full bg-[var(--accent-hero)] px-3 py-1.5 font-mono-tech text-[11px] font-medium text-white"
-        >
-          ⌘K
-        </button>
-      </nav>
-
-      <footer className="hairline-t py-10 text-center font-mono-tech text-[11px] uppercase tracking-widest text-[var(--muted)]">
-        RONAN TAYOU · EXPLORING INTELLIGENCE · V1.3 MONOGRAPH · ZERO BACKEND · ZERO SPEND
-      </footer>
+      <CommandPalette lang={lang} open={paletteOpen} onClose={() => setPaletteOpen(false)} />
     </div>
   );
 }

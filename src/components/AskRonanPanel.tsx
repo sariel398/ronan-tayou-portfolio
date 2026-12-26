@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Bot, RotateCcw, Send, Sparkles, User } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { MessageSquare, RotateCcw } from "lucide-react";
 import { queryAskRonan, type AskRonanResponse } from "@/lib/askRonan";
 
 interface ChatTurn {
@@ -18,23 +18,23 @@ function makeInitialTurn(lang: "fr" | "en"): ChatTurn {
     role: "assistant",
     text:
       lang === "fr"
-        ? "Bonjour, je suis Esoptron, l'assistant numérique de Ronan. Je peux vous présenter ses projets, ses compétences, son parcours et les technologies qu'il utilise."
-        : "Hello, I am Esoptron, Ronan's digital assistant. I can introduce his projects, skills, academic background, and the technologies he uses.",
+        ? "Bonjour, je suis Esoptron, l'assistant numérique de Ronan. Je peux vous présenter ses projets, son parcours et ses compétences."
+        : "Hello, I am Esoptron, Ronan's digital assistant. I can introduce his projects, background, and technical skills.",
     response: {
       ...initial,
       followUps:
         lang === "fr"
           ? [
-              "Quelle est sa disponibilité de stage en 2027 ?",
-              "Quels sont les résultats vérifiés d'Aether Quant AI ?",
-              "Comment fonctionne la fusion CLIP / SigLIP2 ?",
-              "Quelles contributions sur Le Dôme ?",
+              "Projets principaux",
+              "Parcours & formation",
+              "Compétences",
+              "Stage avril 2027",
             ]
           : [
-              "When is his internship availability in 2027?",
-              "What are Aether Quant AI's verified results?",
-              "How does CLIP / SigLIP2 multimodal fusion work?",
-              "What were his contributions to Le Dôme?",
+              "Main projects",
+              "Background & education",
+              "Technical skills",
+              "April 2027 internship",
             ],
       citations: [],
     },
@@ -48,6 +48,7 @@ export default function AskRonanPanel({ lang }: { lang: "fr" | "en" }) {
   const [isProcessing, setIsProcessing] = useState(false);
   const [typingTurnId, setTypingTurnId] = useState<string | null>(null);
   const [typedLen, setTypedLen] = useState(0);
+  const [activeChip, setActiveChip] = useState<string>("Projets principaux");
   const scrollRef = useRef<HTMLDivElement>(null);
   const timerRef = useRef<number | null>(null);
   const turnSeqRef = useRef(0);
@@ -90,171 +91,205 @@ export default function AskRonanPanel({ lang }: { lang: "fr" | "en" }) {
         setTypingTurnId(null);
       } else {
         setTypingTurnId(assistantId);
-        setTypedLen(12);
+        setTypedLen(24);
         const step = () => {
           setTypedLen((prevLen) => {
-            const next = prevLen + 18;
+            const next = prevLen + 24;
             if (next >= res.answer.length) {
               setTypingTurnId(null);
               return res.answer.length;
             }
-            timerRef.current = window.setTimeout(step, 16);
+            timerRef.current = window.setTimeout(step, 18);
             return next;
           });
         };
-        timerRef.current = window.setTimeout(step, 16);
+        timerRef.current = window.setTimeout(step, 18);
       }
-    }, 120);
+    }, reducedMotion ? 0 : 120);
   };
 
-  const resetChat = () => {
+  const reset = () => {
     if (timerRef.current) window.clearTimeout(timerRef.current);
     setIsProcessing(false);
     setTypingTurnId(null);
     setLastEntryId(undefined);
-    setQuestion("");
     setMessages([makeInitialTurn(lang)]);
   };
 
-  const lastAssistant = [...messages].reverse().find((m) => m.role === "assistant")?.response;
-  const suggestions = lastAssistant?.followUps ?? [];
+  const quickChips =
+    lang === "fr"
+      ? [
+          { label: "Projets principaux", query: "Quels sont ses projets principaux ?" },
+          { label: "Parcours & formation", query: "Quel est son parcours à l'ECE Paris ?" },
+          { label: "Compétences", query: "Quelles sont ses compétences techniques ?" },
+          { label: "Stage avril 2027", query: "Quelle est sa disponibilité de stage en 2027 ?" },
+        ]
+      : [
+          { label: "Main projects", query: "What are his main projects?" },
+          { label: "Background", query: "What is his background at ECE Paris?" },
+          { label: "Skills", query: "What are his technical skills?" },
+          { label: "April 2027", query: "When is his internship availability in 2027?" },
+        ];
 
   return (
-    <section id="ask-ronan" className="hairline-t relative pt-20 sm:pt-28">
-      <span id="esoptron" className="sr-only" aria-hidden="true" />
-      <div className="reading-veil space-y-6 rounded-3xl px-5 py-6 sm:px-8 sm:py-8">
+    <section className="hairline-t py-16">
+      <div className="space-y-6">
+        {/* Reference C Header */}
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="space-y-2">
-            <div className="flex items-center gap-2 font-mono-tech text-[11px] uppercase tracking-[0.22em] text-[var(--accent-hero)]">
-              <Bot className="h-4 w-4" />
-              <span>
-                06 ·{" "}
-                {lang === "fr"
-                  ? "ESOPTRON — Assistant personnel de Ronan Tayou"
-                  : "ESOPTRON — Ronan Tayou's personal assistant"}
-              </span>
-            </div>
-            <h2 className="font-editorial text-4xl tracking-tight sm:text-5xl">ESOPTRON</h2>
+          <div className="space-y-1.5">
+            <h2 className="font-editorial text-4xl font-bold tracking-tight text-[var(--text)] sm:text-[2.75rem]">
+              Esoptron
+            </h2>
+            <p className="text-base text-[var(--text-secondary)]">
+              {lang === "fr" ? (
+                <>
+                  Assistant personnel de <strong className="font-semibold">Ronan Tayou</strong>
+                </>
+              ) : (
+                <>
+                  Personal assistant of <strong className="font-semibold">Ronan Tayou</strong>
+                </>
+              )}
+            </p>
+            <div className="h-[2.5px] w-11 rounded-full bg-[var(--accent-cyan)]" aria-hidden="true" />
           </div>
 
           <button
             type="button"
-            onClick={resetChat}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-subtle)] px-4 py-2 font-mono-tech text-xs text-[var(--muted)] transition hover:text-[var(--ink)]"
+            onClick={reset}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text)]"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            {lang === "fr" ? "Réinitialiser" : "Reset"}
+            <span>{lang === "fr" ? "Réinitialiser" : "Reset"}</span>
           </button>
         </div>
 
-        <p className="max-w-2xl text-sm text-[var(--muted)]">
-          {lang === "fr"
-            ? "Déclinaison documentaire publique de l'assistant développé pour Aether Quant AI : recherche sémantique 100 % côté client (zéro clé API, non connecté au moteur IA privé d'Aether)."
-            : "Public documentary edition of the assistant built for Aether Quant AI: 100% client-side semantic retrieval (zero API keys, not connected to Aether's private AI backend)."}
-        </p>
+        {/* Reference C Chat Frame */}
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow-soft)] sm:p-6">
+          <div
+            ref={scrollRef}
+            className="max-h-[340px] space-y-4 overflow-y-auto pr-1"
+            aria-live="polite"
+          >
+            {messages.map((turn) => {
+              const isTyping = typingTurnId === turn.id;
+              const displayed = isTyping ? turn.text.slice(0, typedLen) : turn.text;
 
-      {/* Conversation Transcript */}
-      <div
-        ref={scrollRef}
-        aria-live="polite"
-        className="max-h-[420px] space-y-4 overflow-y-auto rounded-2xl border border-[var(--rule)] bg-[var(--surface-elev)] p-4 sm:p-6"
-      >
-        {messages.map((msg) => {
-          const isTyping = msg.id === typingTurnId;
-          const visibleText = isTyping ? msg.text.slice(0, typedLen) : msg.text;
-          return (
-            <div key={msg.id} className={`flex gap-3 ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
-              {msg.role === "assistant" && (
-                <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--accent-hero)]/15 text-[var(--accent-hero)]">
-                  <Bot className="h-4 w-4" />
-                </div>
-              )}
-              <div
-                className={`max-w-[85%] space-y-2.5 rounded-2xl px-4 py-3 text-sm leading-relaxed ${
-                  msg.role === "user"
-                    ? "bg-[var(--ink)] text-[var(--bg)]"
-                    : "border border-[var(--rule)] bg-[var(--bg)] text-[var(--ink)]"
-                }`}
-              >
-                <p className="whitespace-pre-line">{visibleText}</p>
-                {msg.role === "assistant" && !isTyping && msg.response && msg.response.citations.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-2 border-t border-[var(--rule)] pt-2 text-xs">
-                    <span className="font-mono-tech text-[11px] text-[var(--muted)]">
-                      {lang === "fr" ? "Sources :" : "Sources:"}
-                    </span>
-                    {msg.response.citations.map((c) => (
-                      <a
-                        key={c.href + c.title}
-                        href={c.href}
-                        className="font-mono-tech text-[11px] font-medium text-[var(--accent-hero)] underline underline-offset-4"
-                      >
-                        {c.title}
-                      </a>
-                    ))}
+              if (turn.role === "user") {
+                return (
+                  <div key={turn.id} className="flex justify-end">
+                    <div className="max-w-[82%] rounded-2xl rounded-br-sm bg-[var(--bubble-user)] px-4 py-2.5 text-sm font-medium text-white shadow-sm">
+                      {displayed}
+                    </div>
                   </div>
-                )}
-              </div>
-              {msg.role === "user" && (
-                <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--surface-subtle)] text-[var(--muted)]">
-                  <User className="h-4 w-4" />
+                );
+              }
+
+              return (
+                <div key={turn.id} className="flex items-start gap-3">
+                  {/* Glowing cyan-teal Esoptron orb */}
+                  <span
+                    aria-hidden="true"
+                    className="mt-1 h-8 w-8 shrink-0 rounded-full shadow-inner"
+                    style={{
+                      background:
+                        "radial-gradient(circle at 35% 35%, #5EEAD4 0%, #008C96 52%, #082F49 100%)",
+                      boxShadow: "0 0 12px rgba(0, 140, 150, 0.32)",
+                    }}
+                  />
+                  <div className="max-w-[85%] space-y-1.5">
+                    <div className="rounded-2xl rounded-tl-sm bg-[var(--bubble-esoptron)] px-4 py-2.5 text-sm leading-relaxed text-[var(--text)]">
+                      {displayed}
+                    </div>
+                    {turn.response && turn.response.citations.length > 0 && (
+                      <p className="px-1 text-xs text-[var(--text-muted)]">
+                        {lang === "fr" ? "Sources : " : "Sources: "}
+                        {turn.response.citations.map((c, idx) => (
+                          <React.Fragment key={c.href + c.title}>
+                            {idx > 0 && <span className="mx-1.5 opacity-60">·</span>}
+                            <a
+                              href={c.href}
+                              className="font-medium text-[var(--accent-teal)] hover:underline"
+                            >
+                              {c.title}
+                            </a>
+                          </React.Fragment>
+                        ))}
+                      </p>
+                    )}
+                  </div>
                 </div>
-              )}
-            </div>
-          );
-        })}
+              );
+            })}
 
-        {isProcessing && (
-          <div className="flex items-center gap-2 font-mono-tech text-xs text-[var(--muted)]">
-            <Sparkles className="h-3.5 w-3.5 animate-pulse text-[var(--accent-hero)]" />
-            <span>{lang === "fr" ? "Recherche dans les documents vérifiés..." : "Searching verified records..."}</span>
+            {isProcessing && (
+              <div className="flex items-center gap-3">
+                <span
+                  aria-hidden="true"
+                  className="h-8 w-8 shrink-0 animate-pulse rounded-full bg-[var(--accent-cyan)]/50"
+                />
+                <span className="rounded-2xl bg-[var(--bubble-esoptron)] px-4 py-2 text-xs text-[var(--text-muted)]">
+                  {lang === "fr" ? "Analyse des sources vérifiées…" : "Searching verified sources…"}
+                </span>
+              </div>
+            )}
           </div>
-        )}
-      </div>
 
-      {/* Suggested Follow-up Chips */}
-      {suggestions.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {suggestions.map((p) => (
-            <button
-              key={p}
-              type="button"
-              onClick={() => submit(p)}
-              className="rounded-full bg-[var(--surface-subtle)] px-4 py-1.5 font-mono-tech text-[11px] text-[var(--muted)] transition hover:text-[var(--ink)]"
+          <div className="hairline-t mt-5 pt-4">
+            {/* Prompt chips */}
+            <div className="mb-4 flex flex-wrap items-center gap-2">
+              {quickChips.map((chip) => {
+                const active = activeChip === chip.label;
+                return (
+                  <button
+                    key={chip.label}
+                    type="button"
+                    onClick={() => {
+                      setActiveChip(chip.label);
+                      submit(chip.query);
+                    }}
+                    className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                      active
+                        ? "border-[var(--accent-teal)] bg-[var(--accent-teal)] text-white"
+                        : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]"
+                    }`}
+                  >
+                    {chip.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Input + Envoyer button */}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                submit(question);
+              }}
+              className="flex items-center gap-3"
             >
-              {p}
-            </button>
-          ))}
-        </div>
-      )}
+              <div className="relative flex-1">
+                <MessageSquare className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
+                <input
+                  type="text"
+                  value={question}
+                  onChange={(e) => setQuestion(e.target.value)}
+                  placeholder={lang === "fr" ? "Interroger Esoptron..." : "Ask Esoptron..."}
+                  aria-label={lang === "fr" ? "Interroger Esoptron" : "Ask Esoptron"}
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] py-2.5 pr-4 pl-10 text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-indigo)] focus:outline-none"
+                />
+              </div>
 
-      {/* Input Form */}
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          submit(question);
-        }}
-        className="flex gap-2"
-      >
-        <input
-          value={question}
-          onChange={(e) => setQuestion(e.target.value)}
-          placeholder={
-            lang === "fr"
-              ? "Interroger Esoptron (ex: résultats Aether, stage 2027, Le Dôme)..."
-              : "Ask Esoptron (e.g., Aether results, 2027 internship, Le Dôme)..."
-          }
-          aria-label={lang === "fr" ? "Question pour Esoptron" : "Question for Esoptron"}
-          className="w-full rounded-full border border-[var(--rule)] bg-[var(--surface-elev)] px-5 py-3 text-sm outline-none focus:border-[var(--accent-hero)]"
-        />
-        <button
-          type="submit"
-          disabled={isProcessing || question.trim().length === 0}
-          className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[var(--ink)] px-5 py-3 text-sm font-semibold text-[var(--bg)] transition hover:opacity-90 disabled:opacity-45"
-        >
-          <Send className="h-4 w-4" />
-          <span className="hidden sm:inline">{lang === "fr" ? "Envoyer" : "Send"}</span>
-        </button>
-      </form>
+              <button
+                type="submit"
+                disabled={isProcessing || !question.trim()}
+                className="rounded-xl bg-[var(--accent-indigo)] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[var(--accent-indigo-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {lang === "fr" ? "Envoyer" : "Send"}
+              </button>
+            </form>
+          </div>
+        </div>
       </div>
     </section>
   );
