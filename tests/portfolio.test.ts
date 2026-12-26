@@ -1,9 +1,11 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
+  computeEfficientFrontier,
   computeLeDomeElasticity,
   computeMultimodalFusion,
   computePortfolioLab,
+  getCorrelationMatrix,
 } from "../src/lib/labMath.ts";
 import { queryAskRonan } from "../src/lib/askRonan.ts";
 
@@ -29,6 +31,24 @@ describe("labMath", () => {
     assert.equal(clip.totalDim, 1044);
     const sig = computeMultimodalFusion("SigLIP2 B/16", 50);
     assert.equal(sig.totalDim, 788);
+  });
+
+  it("computes symmetric correlation matrix and monotonic efficient frontier", () => {
+    const { assets, matrix } = getCorrelationMatrix();
+    assert.equal(assets.length, 4);
+    for (let i = 0; i < 4; i++) {
+      assert.equal(matrix[i][i], 1);
+      for (let j = 0; j < 4; j++) {
+        assert.equal(matrix[i][j], matrix[j][i]);
+      }
+    }
+    const { frontier, tangency } = computeEfficientFrontier(10, 3.0);
+    assert.ok(frontier.length >= 4);
+    for (let k = 1; k < frontier.length; k++) {
+      assert.ok(frontier[k].volPct >= frontier[k - 1].volPct);
+      assert.ok(frontier[k].retPct > frontier[k - 1].retPct);
+      assert.ok(tangency.sharpe >= frontier[k].sharpe);
+    }
   });
 });
 

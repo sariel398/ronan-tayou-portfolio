@@ -4,12 +4,54 @@ import { useState } from "react";
 import { ExternalLink, Play } from "lucide-react";
 
 const WORKSPACE_SCREENS = [
-  { id: "gm", label: "Global Markets", file: "media/aether/desktop/01_global_markets_1920x1080.webp" },
-  { id: "pi", label: "Portfolio Intelligence", file: "media/aether/desktop/06_portfolio_intelligence_1920x1080.webp" },
-  { id: "qr", label: "Quantitative Research", file: "media/aether/desktop/07_quantitative_research_1920x1080.webp" },
-  { id: "rm", label: "Risk Management", file: "media/aether/desktop/08_risk_management_1920x1080.webp" },
-  { id: "sm", label: "Sentinel Monitoring", file: "media/aether/desktop/09_sentinel_monitoring_1920x1080.webp" },
-  { id: "es", label: "Esoptron Research", file: "media/aether/desktop/10_esoptron_research_1920x1080.webp" },
+  {
+    id: "gm",
+    label: "Global Markets",
+    file: "media/aether/desktop/01_global_markets_1920x1080.webp",
+    badge: "1,811 Instruments · Multi-Exchange Pulse",
+    summaryFr: "Vue macro mondiale, heatmap sectorielle/géographique et statut des places boursières en temps réel.",
+    summaryEn: "Global macro pulse, sector/country heatmaps, and live exchange session status.",
+  },
+  {
+    id: "pi",
+    label: "Portfolio Intelligence",
+    file: "media/aether/desktop/06_portfolio_intelligence_1920x1080.webp",
+    badge: "Decimal FIFO · Multi-Currency",
+    summaryFr: "Comptabilité exacte en centimes entiers/Decimal, valorisation multidevise (GBX, JPY, KRW, EUR, USD) et TWR/XIRR.",
+    summaryEn: "Exact integer-cent/Decimal FIFO accounting, multi-currency FX (GBX, JPY, KRW, EUR, USD), and TWR/XIRR.",
+  },
+  {
+    id: "qr",
+    label: "Quantitative Research",
+    file: "media/aether/desktop/07_quantitative_research_1920x1080.webp",
+    badge: "725,605 DuckDB Bars · Leak-Free",
+    summaryFr: "Exploration factorielle, backtesting événementiel sans fuite temporelle et métriques de robustesse.",
+    summaryEn: "Factor research, leak-free event-driven backtesting, and out-of-sample robustness metrics.",
+  },
+  {
+    id: "rm",
+    label: "Risk Management",
+    file: "media/aether/desktop/08_risk_management_1920x1080.webp",
+    badge: "VaR / CVaR 95% · Stress Tests",
+    summaryFr: "Décomposition du risque, frontière efficiente, matrices de corrélation et simulations de scénarios.",
+    summaryEn: "Risk decomposition, efficient frontier, correlation matrices, and scenario stress testing.",
+  },
+  {
+    id: "sm",
+    label: "Sentinel Monitoring",
+    file: "media/aether/desktop/09_sentinel_monitoring_1920x1080.webp",
+    badge: "30m Endurance · 0 Errors",
+    summaryFr: "Surveillance proactive des marchés, alertes de dérive et contrôle de santé des connecteurs.",
+    summaryEn: "Proactive market surveillance, drift alerts, and institutional connector health monitoring.",
+  },
+  {
+    id: "es",
+    label: "Esoptron Research",
+    file: "media/aether/desktop/10_esoptron_research_1920x1080.webp",
+    badge: "MLX / Ollama · Tool-Grounded",
+    summaryFr: "Assistant IA local Apple Silicon connecté aux outils quantitatifs déterministes d'Aether.",
+    summaryEn: "Apple Silicon local AI research assistant grounded in Aether's deterministic quantitative tools.",
+  },
 ] as const;
 
 const PIPELINE_STEPS = [
@@ -111,6 +153,20 @@ export default function AetherCaseStudy({ lang }: { lang: "fr" | "en" }) {
             alt={WORKSPACE_SCREENS[activeWs].label}
             className="w-full object-cover"
           />
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--rule)] bg-[var(--surface-elev)] px-5 py-4 text-xs">
+          <div className="space-y-1">
+            <span className="font-mono-tech text-[11px] font-semibold text-[var(--accent-quant)]">
+              {WORKSPACE_SCREENS[activeWs].label} · {WORKSPACE_SCREENS[activeWs].badge}
+            </span>
+            <p className="text-[var(--muted)]">
+              {lang === "fr" ? WORKSPACE_SCREENS[activeWs].summaryFr : WORKSPACE_SCREENS[activeWs].summaryEn}
+            </p>
+          </div>
+          <a href="#lab" className="font-mono-tech text-[11px] font-semibold text-[var(--accent-hero)] hover:underline">
+            {lang === "fr" ? "Tester le Labo Quant →" : "Open Quant Lab →"}
+          </a>
         </div>
       </div>
 

@@ -4,7 +4,7 @@
 
 - **Live Portfolio (GitHub Pages):** https://sariel398.github.io/ronan-tayou-portfolio/
 - **Recruiter Fast-Brief Mode:** https://sariel398.github.io/ronan-tayou-portfolio/?mode=recruiter
-- **V1.2.2 Demo Videos (Release `v1.2.2`):** https://github.com/sariel398/ronan-tayou-portfolio/releases/tag/v1.2.2
+- **V1.3 Research Demo Videos (Release `v1.3.0`):** https://github.com/sariel398/ronan-tayou-portfolio/releases/tag/v1.3.0
 - **Internship Availability:** Starting **April 5, 2027** (Data Science, AI Engineering, Quantitative Finance)
 
 ---

@@ -12,6 +12,75 @@ export const SYNTHETIC_ASSETS: readonly LabAsset[] = [
   { symbol: "GOLD-REF", name: "Real Asset Hedge (Synthetic)", expectedReturnPct: 5.4, volatilityPct: 11.0 },
 ];
 
+const CORR_MATRIX: readonly (readonly number[])[] = [
+  [1.0, 0.65, -0.15, 0.1],
+  [0.65, 1.0, -0.1, 0.15],
+  [-0.15, -0.1, 1.0, 0.25],
+  [0.1, 0.15, 0.25, 1.0],
+];
+
+export interface FrontierPoint {
+  volPct: number;
+  retPct: number;
+  sharpe: number;
+  weights: number[];
+}
+
+export function getCorrelationMatrix(): { assets: readonly LabAsset[]; matrix: readonly (readonly number[])[] } {
+  return { assets: SYNTHETIC_ASSETS, matrix: CORR_MATRIX };
+}
+
+/**
+ * Computes an illustrative Markowitz efficient frontier over the 4 synthetic assets
+ * by sampling simplex weights and keeping the upper non-dominated return-per-risk envelope.
+ */
+export function computeEfficientFrontier(
+  steps = 12,
+  riskFreePct = 3.0,
+): { frontier: FrontierPoint[]; tangency: FrontierPoint } {
+  const candidates: FrontierPoint[] = [];
+  const evalWeights = (w: number[]) => {
+    let ret = 0;
+    let varSum = 0;
+    for (let i = 0; i < 4; i++) {
+      ret += w[i] * SYNTHETIC_ASSETS[i].expectedReturnPct;
+      for (let j = 0; j < 4; j++) {
+        varSum +=
+          w[i] *
+          w[j] *
+          (SYNTHETIC_ASSETS[i].volatilityPct / 100) *
+          (SYNTHETIC_ASSETS[j].volatilityPct / 100) *
+          CORR_MATRIX[i][j];
+      }
+    }
+    const volPct = Number((Math.sqrt(Math.max(1e-8, varSum)) * 100).toFixed(2));
+    const retPct = Number(ret.toFixed(2));
+    const sharpe = Number(((retPct - riskFreePct) / Math.max(0.01, volPct)).toFixed(2));
+    return { volPct, retPct, sharpe, weights: w.map((x) => Math.round(x * 100)) };
+  };
+
+  for (let a = 0; a <= steps; a++) {
+    for (let b = 0; b <= steps - a; b++) {
+      for (let c = 0; c <= steps - a - b; c++) {
+        const d = steps - a - b - c;
+        candidates.push(evalWeights([a / steps, b / steps, c / steps, d / steps]));
+      }
+    }
+  }
+
+  candidates.sort((x, y) => x.volPct - y.volPct || y.retPct - x.retPct);
+  const frontier: FrontierPoint[] = [];
+  let maxRet = -Infinity;
+  for (const pt of candidates) {
+    if (pt.retPct > maxRet) {
+      frontier.push(pt);
+      maxRet = pt.retPct;
+    }
+  }
+  const tangency = frontier.reduce((best, cur) => (cur.sharpe > best.sharpe ? cur : best), frontier[0]);
+  return { frontier, tangency };
+}
+
 export interface PortfolioLabResult {
   expectedReturnPct: number;
   volatilityPct: number;
@@ -54,20 +123,12 @@ export function computePortfolioLab(
 
   let expRet = 0;
   let variance = 0;
-  // Illustrative correlation matrix between the 4 synthetic asset classes
-  const corr = [
-    [1.0, 0.65, -0.15, 0.1],
-    [0.65, 1.0, -0.1, 0.15],
-    [-0.15, -0.1, 1.0, 0.25],
-    [0.1, 0.15, 0.25, 1.0],
-  ];
-
   for (let i = 0; i < SYNTHETIC_ASSETS.length; i++) {
     expRet += weights[i] * SYNTHETIC_ASSETS[i].expectedReturnPct;
     for (let j = 0; j < SYNTHETIC_ASSETS.length; j++) {
       const vi = SYNTHETIC_ASSETS[i].volatilityPct / 100;
       const vj = SYNTHETIC_ASSETS[j].volatilityPct / 100;
-      variance += weights[i] * weights[j] * vi * vj * corr[i][j];
+      variance += weights[i] * weights[j] * vi * vj * CORR_MATRIX[i][j];
     }
   }
 

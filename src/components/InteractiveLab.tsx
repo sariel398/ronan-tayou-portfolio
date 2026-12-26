@@ -3,24 +3,30 @@
 import { useMemo, useState } from "react";
 import { RotateCcw } from "lucide-react";
 import {
+  computeEfficientFrontier,
   computeLeDomeElasticity,
   computeMultimodalFusion,
   computePortfolioLab,
+  getCorrelationMatrix,
   SYNTHETIC_ASSETS,
 } from "@/lib/labMath";
 
 export default function InteractiveLab({ lang }: { lang: "fr" | "en" }) {
-  const [bench, setBench] = useState<"quant" | "multimodal" | "elasticity">("quant");
+  const [bench, setBench] = useState<"quant" | "multimodal" | "elasticity" | "cohort">("quant");
   const [weights, setWeights] = useState<number[]>([40, 25, 20, 15]);
   const [horizon, setHorizon] = useState<number>(12);
   const [seed, setSeed] = useState<number>(42);
   const [encoder, setEncoder] = useState<"CLIP ViT-L/14" | "SigLIP2 B/16">("CLIP ViT-L/14");
   const [priceDelta, setPriceDelta] = useState<number>(10);
+  const [safetyThresh, setSafetyThresh] = useState<number>(65);
+  const [headwayBuffer, setHeadwayBuffer] = useState<number>(4);
 
   const result = useMemo(
     () => computePortfolioLab(weights, 3.0, horizon, seed),
     [weights, horizon, seed],
   );
+  const frontierData = useMemo(() => computeEfficientFrontier(10, 3.0), []);
+  const corrData = useMemo(() => getCorrelationMatrix(), []);
   const fusion = useMemo(() => computeMultimodalFusion(encoder, 20), [encoder]);
   const dome = useMemo(() => computeLeDomeElasticity(priceDelta), [priceDelta]);
 
@@ -63,9 +69,10 @@ export default function InteractiveLab({ lang }: { lang: "fr" | "en" }) {
       <div className="flex flex-wrap gap-2">
         {(
           [
-            ["quant", lang === "fr" ? "1. Risque & Monte Carlo" : "1. Risk & Monte Carlo"],
+            ["quant", lang === "fr" ? "1. Risque & Frontière" : "1. Risk & Frontier"],
             ["multimodal", lang === "fr" ? "2. Fusion Multimodale" : "2. Multimodal Fusion"],
             ["elasticity", lang === "fr" ? "3. Élasticité Le Dôme" : "3. Le Dôme Elasticity"],
+            ["cohort", lang === "fr" ? "4. Flow & WMDP" : "4. Flow & WMDP"],
           ] as const
         ).map(([key, label]) => (
           <button
@@ -186,7 +193,55 @@ export default function InteractiveLab({ lang }: { lang: "fr" | "en" }) {
         </div>
       )}
 
+      {bench === "cohort" && (
+        <div className="grid gap-8 rounded-2xl border border-[var(--rule)] bg-[var(--surface-elev)] p-6 lg:grid-cols-12">
+          <div className="space-y-3 lg:col-span-6">
+            <div className="font-mono-tech text-xs font-semibold text-[var(--accent-align)]">
+              LLM-WMDP-Evaluation · Benchmark Safety Explorer (Pedagogical)
+            </div>
+            <label className="block font-mono-tech text-xs">
+              {lang === "fr" ? `Seuil de filtrage (${safetyThresh}%)` : `Safety Filter Threshold (${safetyThresh}%)`}
+              <input
+                type="range"
+                min={30}
+                max={95}
+                value={safetyThresh}
+                onChange={(e) => setSafetyThresh(Number(e.target.value))}
+                className="mt-2 w-full accent-[#818CF8]"
+              />
+            </label>
+            <div className="font-mono-tech text-xs text-[var(--muted)]">
+              {lang === "fr"
+                ? `Pipeline 3 668 questions WMDP · Latence estimée : ${Math.round(110 + (safetyThresh - 30) * 1.8)} ms`
+                : `3,668-question WMDP pipeline · Estimated guardrail latency: ${Math.round(110 + (safetyThresh - 30) * 1.8)} ms`}
+            </div>
+          </div>
+          <div className="space-y-3 lg:col-span-6">
+            <div className="font-mono-tech text-xs font-semibold text-[var(--accent-vision)]">
+              Flow — Île-de-France Transit Buffer (Pedagogical)
+            </div>
+            <label className="block font-mono-tech text-xs">
+              {lang === "fr" ? `Marge de correspondance (${headwayBuffer} min)` : `Transfer Headway Buffer (${headwayBuffer} min)`}
+              <input
+                type="range"
+                min={1}
+                max={12}
+                value={headwayBuffer}
+                onChange={(e) => setHeadwayBuffer(Number(e.target.value))}
+                className="mt-2 w-full accent-[#14B8A6]"
+              />
+            </label>
+            <div className="font-mono-tech text-xs text-[var(--muted)]">
+              {lang === "fr"
+                ? `Fiabilité de correspondance synthétique : ${Math.min(99, 62 + headwayBuffer * 3)}%`
+                : `Synthetic transfer reliability: ${Math.min(99, 62 + headwayBuffer * 3)}%`}
+            </div>
+          </div>
+        </div>
+      )}
+
       {bench === "quant" && (
+      <div className="space-y-8">
       <div className="grid gap-10 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-5">
           {SYNTHETIC_ASSETS.map((asset, idx) => (
@@ -282,6 +337,93 @@ export default function InteractiveLab({ lang }: { lang: "fr" | "en" }) {
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Markowitz Efficient Frontier + 4x4 Correlation Matrix */}
+      <div className="grid gap-6 lg:grid-cols-12">
+        <div className="space-y-3 rounded-2xl border border-[var(--rule)] bg-[var(--surface-elev)] p-4 lg:col-span-7">
+          <div className="flex items-center justify-between font-mono-tech text-xs">
+            <span className="font-semibold">
+              {lang === "fr" ? "Frontière Efficiente (Synthétique)" : "Efficient Frontier (Synthetic)"}
+            </span>
+            <span className="text-[var(--accent-quant)]">
+              Tangency Sharpe: {frontierData.tangency.sharpe}
+            </span>
+          </div>
+          <svg viewBox="0 0 360 140" className="h-36 w-full" aria-label="Efficient frontier chart">
+            <polyline
+              fill="none"
+              stroke="#22D3EE"
+              strokeWidth="2.2"
+              points={frontierData.frontier
+                .map((pt) => {
+                  const x = 25 + ((pt.volPct - 4) / 17) * 310;
+                  const y = 122 - ((pt.retPct - 3) / 10.5) * 102;
+                  return `${x.toFixed(1)},${y.toFixed(1)}`;
+                })
+                .join(" ")}
+            />
+            {/* Tangency Portfolio */}
+            <circle
+              cx={25 + ((frontierData.tangency.volPct - 4) / 17) * 310}
+              cy={122 - ((frontierData.tangency.retPct - 3) / 10.5) * 102}
+              r="5"
+              fill="#818CF8"
+            />
+            {/* User's Current Portfolio */}
+            <circle
+              cx={Math.max(20, Math.min(340, 25 + ((result.volatilityPct - 4) / 17) * 310))}
+              cy={Math.max(14, Math.min(128, 122 - ((result.expectedReturnPct - 3) / 10.5) * 102))}
+              r="5.5"
+              fill="#F59E0B"
+            />
+          </svg>
+          <div className="flex flex-wrap gap-4 font-mono-tech text-[11px] text-[var(--muted)]">
+            <span className="text-[#22D3EE]">— Frontier</span>
+            <span className="text-[#818CF8]">● Tangency ({frontierData.tangency.retPct}% / {frontierData.tangency.volPct}%)</span>
+            <span className="text-[#F59E0B]">● Portfolio ({result.expectedReturnPct}% / {result.volatilityPct}%)</span>
+          </div>
+        </div>
+
+        <div className="space-y-3 rounded-2xl border border-[var(--rule)] bg-[var(--surface-elev)] p-4 lg:col-span-5">
+          <div className="font-mono-tech text-xs font-semibold">
+            {lang === "fr" ? "Matrice de Corrélation (4×4)" : "Correlation Matrix (4×4)"}
+          </div>
+          <div className="grid grid-cols-5 gap-1.5 font-mono-tech text-[10px]">
+            <div />
+            {corrData.assets.map((a) => (
+              <div key={a.symbol} className="truncate text-center text-[var(--muted)]">
+                {a.symbol.split("-")[0]}
+              </div>
+            ))}
+            {corrData.matrix.map((row, rIdx) => (
+              <div key={corrData.assets[rIdx].symbol} className="contents">
+                <div className="truncate self-center text-[var(--muted)]">
+                  {corrData.assets[rIdx].symbol.split("-")[0]}
+                </div>
+                {row.map((val, cIdx) => (
+                  <div
+                    key={`${rIdx}-${cIdx}`}
+                    className="rounded-md py-1.5 text-center font-semibold"
+                    style={{
+                      backgroundColor:
+                        val === 1
+                          ? "rgba(34,211,238,0.28)"
+                          : val > 0.3
+                            ? "rgba(129,140,248,0.24)"
+                            : val < 0
+                              ? "rgba(244,63,94,0.22)"
+                              : "rgba(148,163,184,0.14)",
+                    }}
+                  >
+                    {val.toFixed(2)}
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
       </div>
       )}
       </div>
