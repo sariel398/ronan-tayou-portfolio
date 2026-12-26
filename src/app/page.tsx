@@ -56,8 +56,8 @@ export default function PortfolioPage() {
         style={{
           background:
             theme === "dark"
-              ? "radial-gradient(circle at 78% 12%, rgba(224,90,51,0.12), transparent 42%), radial-gradient(circle at 14% 68%, rgba(37,99,235,0.08), transparent 45%)"
-              : "radial-gradient(circle at 78% 12%, rgba(200,67,31,0.08), transparent 42%), radial-gradient(circle at 14% 68%, rgba(29,78,216,0.05), transparent 45%)",
+              ? "radial-gradient(circle at 78% 12%, rgba(34,211,238,0.12), transparent 42%), radial-gradient(circle at 14% 68%, rgba(129,140,248,0.09), transparent 45%)"
+              : "radial-gradient(circle at 78% 12%, rgba(8,145,178,0.08), transparent 42%), radial-gradient(circle at 14% 68%, rgba(79,70,229,0.05), transparent 45%)",
         }}
       />
 
@@ -212,7 +212,7 @@ export default function PortfolioPage() {
             <div className="flex flex-wrap gap-3 lg:col-span-5 lg:justify-end">
               <a
                 href="#projects"
-                className="rounded-full bg-[var(--accent-hero)] px-6 py-3 text-sm font-semibold text-white transition hover:opacity-90"
+                className="rounded-full bg-[var(--ink)] px-6 py-3 text-sm font-semibold text-[var(--bg)] transition hover:opacity-90"
               >
                 {lang === "fr" ? "Explorer les projets" : "Explore Projects"}
               </a>

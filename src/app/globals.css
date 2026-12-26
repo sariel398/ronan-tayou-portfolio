@@ -1,31 +1,33 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #f7f4ed;
-  --surface-elev: #efeae0;
-  --surface-subtle: rgba(20, 20, 19, 0.035);
-  --ink: #141413;
-  --muted: #57564f;
-  --rule: rgba(20, 20, 19, 0.11);
-  --accent-hero: #c8431f;
+  --bg: #f8f9fa;
+  --surface-elev: #eef1f5;
+  --surface-subtle: rgba(15, 23, 42, 0.045);
+  --ink: #0f172a;
+  --muted: #475569;
+  --rule: rgba(15, 23, 42, 0.11);
+  --dot-color: rgba(15, 23, 42, 0.075);
+  --accent-hero: #0891b2;
   --accent-quant: #1d4ed8;
   --accent-vision: #0f766e;
-  --accent-dome: #b45309;
+  --accent-dome: #4f46e5;
   --accent-align: #6d28d9;
 }
 
 [data-theme="dark"] {
-  --bg: #07080b;
-  --surface-elev: #101219;
-  --surface-subtle: rgba(244, 241, 234, 0.035);
-  --ink: #f4f1ea;
-  --muted: #9ca3af;
-  --rule: rgba(244, 241, 234, 0.11);
-  --accent-hero: #e05a33;
-  --accent-quant: #3b82f6;
+  --bg: #050608;
+  --surface-elev: #0c0f16;
+  --surface-subtle: rgba(226, 232, 240, 0.045);
+  --ink: #f8fafc;
+  --muted: #94a3b8;
+  --rule: rgba(226, 232, 240, 0.11);
+  --dot-color: rgba(226, 232, 240, 0.085);
+  --accent-hero: #22d3ee;
+  --accent-quant: #38bdf8;
   --accent-vision: #14b8a6;
-  --accent-dome: #f59e0b;
-  --accent-align: #8b5cf6;
+  --accent-dome: #818cf8;
+  --accent-align: #a78bfa;
 }
 
 html {
@@ -34,6 +36,8 @@ html {
 
 body {
   background-color: var(--bg);
+  background-image: radial-gradient(var(--dot-color) 1px, transparent 1px);
+  background-size: 28px 28px;
   color: var(--ink);
   font-family: var(--font-sans), -apple-system, BlinkMacSystemFont, sans-serif;
   transition: background-color 0.35s ease, color 0.35s ease;
@@ -68,7 +72,6 @@ body {
   transform: translateY(0);
 }
 
-/* Custom subtle scrollbars for horizontal snap gallery */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }

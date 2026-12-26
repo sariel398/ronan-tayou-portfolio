@@ -161,9 +161,9 @@ export default function RTParticleStage({
     const targets = buildTargets();
     const positions = new Float32Array(targets.rt);
     const colors = new Float32Array(COUNT * 3);
-    const c1 = new THREE.Color("#D94E28");
-    const c2 = new THREE.Color("#2563EB");
-    const c3 = new THREE.Color("#0F766E");
+    const c1 = new THREE.Color("#E2E8F0");
+    const c2 = new THREE.Color("#22D3EE");
+    const c3 = new THREE.Color("#818CF8");
     for (let i = 0; i < COUNT; i++) {
       const mix = i % 3 === 0 ? c1 : i % 3 === 1 ? c2 : c3;
       colors[i * 3] = mix.r;
