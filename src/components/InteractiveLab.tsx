@@ -21,19 +21,19 @@ export default function InteractiveLab({ lang }: { lang: "fr" | "en" }) {
   const minY = Math.min(75, ...result.samplePaths.flat());
 
   return (
-    <section id="lab" className="space-y-6 rounded-3xl border border-[var(--border)] bg-[var(--surface-card)] p-6 sm:p-8">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <span className="font-mono text-xs font-semibold uppercase tracking-widest text-[#6D28D9]">
-            Interactive Engineering Lab · Pedagogical Synthetic Data
+    <section id="lab" className="hairline-t space-y-10 pt-20 sm:pt-28">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-3">
+          <span className="font-mono-tech text-[11px] uppercase tracking-[0.22em] text-[var(--accent-align)]">
+            05 · Interactive Engineering Lab · Synthetic Data
           </span>
-          <h2 className="text-3xl font-bold">
+          <h2 className="font-editorial text-4xl tracking-tight sm:text-6xl">
             {lang === "fr" ? "Explorateur Risque & Monte Carlo" : "Portfolio Risk & Monte Carlo Explorer"}
           </h2>
-          <p className="mt-1 max-w-2xl text-xs text-[var(--muted)]">
+          <p className="max-w-2xl text-sm leading-relaxed text-[var(--muted)]">
             {lang === "fr"
-              ? "Simulation pédagogique basée sur 4 classes d'actifs synthétiques (données fictives uniquement). VaR/CVaR paramétriques 95 % et trajectoires GBM déterministes."
-              : "Pedagogical simulation over 4 synthetic asset classes (fictional assumptions only). Parametric 95% VaR/CVaR and seeded GBM paths."}
+              ? "Simulation pédagogique basée sur 4 classes d'actifs synthétiques. VaR/CVaR paramétriques 95 % et trajectoires GBM déterministes."
+              : "Pedagogical simulation over 4 synthetic asset classes. Parametric 95% VaR/CVaR and seeded GBM paths."}
           </p>
         </div>
         <button
@@ -43,15 +43,15 @@ export default function InteractiveLab({ lang }: { lang: "fr" | "en" }) {
             setHorizon(12);
             setSeed(42);
           }}
-          className="flex items-center gap-1.5 rounded-xl border border-[var(--border)] px-3 py-2 text-xs font-medium hover:bg-[var(--surface-elev)]"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-subtle)] px-4 py-2 font-mono-tech text-xs font-medium hover:opacity-80"
         >
           <RotateCcw className="h-3.5 w-3.5" />
           {lang === "fr" ? "Réinitialiser" : "Reset"}
         </button>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-12">
-        <div className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--surface-elev)] p-5 lg:col-span-5">
+      <div className="grid gap-10 lg:grid-cols-12">
+        <div className="space-y-4 lg:col-span-5">
           {SYNTHETIC_ASSETS.map((asset, idx) => (
             <label key={asset.symbol} className="block text-xs">
               <div className="flex justify-between font-medium">

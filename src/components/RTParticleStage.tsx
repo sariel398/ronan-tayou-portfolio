@@ -234,10 +234,10 @@ export default function RTParticleStage({
   }, [reducedMotion]);
 
   return (
-    <div className="relative overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface-card)] shadow-sm">
+    <div className="relative w-full">
       <div
         ref={containerRef}
-        className="h-[340px] w-full sm:h-[420px]"
+        className="h-[44vh] min-h-[320px] w-full sm:h-[58vh] sm:min-h-[460px]"
         onPointerMove={(e) => {
           const rect = e.currentTarget.getBoundingClientRect();
           pointerRef.current = {
@@ -248,21 +248,21 @@ export default function RTParticleStage({
         aria-label={lang === "fr" ? "Scène interactive de particules RT" : "Interactive RT particle stage"}
       />
       {!webglActive && (
-        <div className="flex h-[340px] items-center justify-center p-6 text-center text-sm text-[var(--muted)]">
-          RT · Exploring Intelligence (2D Fallback)
+        <div className="flex h-[320px] items-center justify-center p-6 text-center font-editorial text-2xl italic text-[var(--muted)]">
+          RT · Exploring Intelligence
         </div>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] px-4 py-3 text-xs">
+      <div className="hairline-t flex flex-wrap items-center justify-between gap-2 pt-3 text-xs">
         <div className="flex flex-wrap gap-1.5">
           {(Object.keys(SHAPE_LABELS) as MorphShape[]).map((key) => (
             <button
               key={key}
               type="button"
               onClick={() => setShape(key)}
-              className={`rounded-full px-3 py-1 font-medium transition ${
+              className={`rounded-full px-3 py-1 font-mono-tech text-[11px] transition ${
                 shape === key
                   ? "bg-[var(--accent-hero)] text-white"
-                  : "border border-[var(--border)] text-[var(--muted)] hover:text-[var(--ink)]"
+                  : "text-[var(--muted)] hover:text-[var(--ink)]"
               }`}
             >
               {SHAPE_LABELS[key][lang]}
@@ -272,7 +272,7 @@ export default function RTParticleStage({
         <button
           type="button"
           onClick={onSkip}
-          className="rounded-full border border-[var(--border)] px-3 py-1 font-medium text-[var(--muted)] hover:text-[var(--ink)]"
+          className="font-mono-tech text-[11px] uppercase tracking-wider text-[var(--muted)] underline-offset-4 hover:text-[var(--ink)] hover:underline"
         >
           {lang === "fr" ? "Passer l'intro ↓" : "Skip intro ↓"}
         </button>

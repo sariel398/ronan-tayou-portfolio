@@ -31,14 +31,15 @@ export default function AskRonanPanel({ lang }: { lang: "fr" | "en" }) {
   };
 
   return (
-    <section id="ask-ronan" className="space-y-4 rounded-3xl border border-[var(--border)] bg-[var(--surface-card)] p-6 sm:p-8">
-      <div className="flex items-center gap-2">
-        <Bot className="h-5 w-5 text-[var(--accent-hero)]" />
-        <h2 className="text-2xl font-bold">
-          Ask Ronan — {lang === "fr" ? "Guide documentaire public" : "Public Documentary Guide"}
-        </h2>
+    <section id="ask-ronan" className="hairline-t space-y-6 pt-20 sm:pt-28">
+      <div className="space-y-2">
+        <div className="flex items-center gap-2 font-mono-tech text-[11px] uppercase tracking-[0.22em] text-[var(--accent-hero)]">
+          <Bot className="h-4 w-4" />
+          <span>06 · {lang === "fr" ? "Guide documentaire public" : "Public Documentary Guide"}</span>
+        </div>
+        <h2 className="font-editorial text-4xl tracking-tight sm:text-5xl">Ask Ronan</h2>
       </div>
-      <p className="text-xs text-[var(--muted)]">
+      <p className="max-w-2xl text-sm text-[var(--muted)]">
         {lang === "fr"
           ? "Assistant client-side sans clé API ni stockage de conversation, fondé uniquement sur les données publiques vérifiées de ce portfolio."
           : "100% client-side assistant with zero API keys and zero stored conversations, grounded strictly in verified public portfolio records."}
@@ -50,7 +51,7 @@ export default function AskRonanPanel({ lang }: { lang: "fr" | "en" }) {
             key={p}
             type="button"
             onClick={() => submit(p)}
-            className="rounded-full border border-[var(--border)] px-3 py-1 text-xs hover:bg-[var(--surface-elev)]"
+            className="rounded-full bg-[var(--surface-subtle)] px-4 py-1.5 font-mono-tech text-[11px] text-[var(--muted)] transition hover:text-[var(--ink)]"
           >
             {p}
           </button>

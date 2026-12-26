@@ -14,41 +14,55 @@ export default function LeDomeDataStory({ lang }: { lang: "fr" | "en" }) {
   );
 
   return (
-    <section id="case-dome" className="space-y-6 rounded-3xl border border-[var(--border)] bg-[var(--surface-card)] p-6 sm:p-8">
-      <div className="space-y-2">
-        <span className="font-mono text-xs font-semibold uppercase tracking-widest text-[#B45309]">
-          Case Study 03 · Collaborative Data Mining (Tier C)
-        </span>
-        <h2 className="text-3xl font-bold">Le Dôme — Ticket Sales &amp; Price Elasticity</h2>
-        <p className="max-w-3xl text-sm text-[var(--muted)]">
-          {lang === "fr"
-            ? "Contributions vérifiées : 9 commits et 3 Pull Requests fusionnées (#1, #2, #3) sur 92 événements exploitables. Régression temporelle à 3 mois sans fuite : R² = 0,692 et réduction de MAE de 40,48 % (827 vs 1 390 billets baseline)."
-            : "Verified contributions: 9 commits and 3 merged Pull Requests (#1, #2, #3) across 92 valid events. Leak-free 3-month temporal regression: R² = 0.692 and 40.48% MAE reduction (827 vs 1,390 baseline tickets)."}
-        </p>
+    <section id="case-dome" className="hairline-t space-y-10 pt-20 sm:pt-28">
+      <div className="grid gap-8 lg:grid-cols-12 lg:items-end">
+        <div className="space-y-3 lg:col-span-8">
+          <span className="font-mono-tech text-[11px] uppercase tracking-[0.22em] text-[var(--accent-dome)]">
+            04 · Case Study · Collaborative Data Mining (Tier C)
+          </span>
+          <h2 className="font-editorial text-4xl tracking-tight sm:text-6xl">
+            Le Dôme — Ticket Sales &amp; Price Elasticity
+          </h2>
+          <p className="max-w-2xl text-sm leading-relaxed text-[var(--muted)]">
+            {lang === "fr"
+              ? "9 commits et 3 Pull Requests fusionnées (#1, #2, #3) sur 92 événements. Prévision temporelle sans fuite à 3 mois réduisant l'erreur moyenne absolue de 40,48 %."
+              : "9 commits and 3 merged Pull Requests (#1, #2, #3) across 92 events. Leak-free 3-month temporal forecasting reducing MAE by 40.48%."}
+          </p>
+        </div>
+        <div className="flex gap-6 font-mono-tech text-xs lg:col-span-4 lg:justify-end">
+          <div>
+            <div className="text-[var(--muted)]">3-Month R²</div>
+            <div className="text-lg font-semibold text-[var(--accent-dome)]">{sim.rSquared}</div>
+          </div>
+          <div>
+            <div className="text-[var(--muted)]">MAE Delta</div>
+            <div className="text-lg font-semibold text-[var(--accent-vision)]">-{sim.maeReductionPct}%</div>
+          </div>
+        </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-12">
-        <div className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--surface-elev)] p-5 lg:col-span-6">
-          <div className="flex items-center justify-between text-xs font-semibold">
-            <span>{lang === "fr" ? "Salle stylisée (Occupation illustrée)" : "Stylized Venue (Illustrative Occupancy)"}</span>
-            <span className="font-mono text-[#B45309]">
+      <div className="grid gap-10 lg:grid-cols-12 lg:items-center">
+        <div className="space-y-4 lg:col-span-6">
+          <div className="flex items-center justify-between font-mono-tech text-xs">
+            <span>{lang === "fr" ? "Occupation stylisée de la salle" : "Stylized Venue Occupancy"}</span>
+            <span className="text-[var(--accent-dome)]">
               {filledSeats}/{seatCount} ({Math.round((filledSeats / seatCount) * 100)}%)
             </span>
           </div>
-          <div className="grid grid-cols-10 gap-2 pt-2" aria-label="Auditorium seat occupancy visualization">
+          <div className="grid grid-cols-10 gap-2 py-2" aria-label="Auditorium seat occupancy visualization">
             {Array.from({ length: seatCount }).map((_, idx) => {
               const occupied = idx < filledSeats;
               return (
                 <div
                   key={idx}
                   className={`h-4 rounded-t-md transition-colors ${
-                    occupied ? "bg-[#B45309]" : "border border-[var(--border)] bg-transparent"
+                    occupied ? "bg-[var(--accent-dome)]" : "bg-[var(--surface-subtle)]"
                   }`}
                 />
               );
             })}
           </div>
-          <label className="block pt-3 text-xs font-medium">
+          <label className="block pt-2 font-mono-tech text-xs">
             {lang === "fr"
               ? `Variation tarifaire simulée (${priceDelta >= 0 ? "+" : ""}${priceDelta}%)`
               : `Simulated Price Delta (${priceDelta >= 0 ? "+" : ""}${priceDelta}%)`}
@@ -59,38 +73,38 @@ export default function LeDomeDataStory({ lang }: { lang: "fr" | "en" }) {
               step={5}
               value={priceDelta}
               onChange={(e) => setPriceDelta(Number(e.target.value))}
-              className="mt-1 w-full"
+              className="mt-2 w-full accent-[#F59E0B]"
             />
           </label>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 lg:col-span-6">
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface-elev)] p-4">
-            <div className="text-xs text-[var(--muted)]">R² (3-Month Temporal)</div>
-            <div className="mt-1 font-mono text-2xl font-bold text-[#B45309]">{sim.rSquared}</div>
+        <div className="grid grid-cols-2 gap-6 lg:col-span-6">
+          <div className="hairline-t pt-4">
+            <div className="font-mono-tech text-[11px] uppercase text-[var(--muted)]">R² (3-Month Temporal)</div>
+            <div className="mt-1 font-editorial text-4xl text-[var(--accent-dome)]">{sim.rSquared}</div>
           </div>
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface-elev)] p-4">
-            <div className="text-xs text-[var(--muted)]">MAE Reduction</div>
-            <div className="mt-1 font-mono text-2xl font-bold text-[#0F766E]">-{sim.maeReductionPct}%</div>
-            <div className="font-mono text-[11px] text-[var(--muted)]">
+          <div className="hairline-t pt-4">
+            <div className="font-mono-tech text-[11px] uppercase text-[var(--muted)]">MAE Reduction</div>
+            <div className="mt-1 font-editorial text-4xl text-[var(--accent-vision)]">-{sim.maeReductionPct}%</div>
+            <div className="font-mono-tech text-[11px] text-[var(--muted)]">
               {sim.modelMae} vs {sim.baselineMae} baseline
             </div>
           </div>
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface-elev)] p-4">
-            <div className="text-xs text-[var(--muted)]">
-              {lang === "fr" ? "Impact fréquentation estimé" : "Estimated Attendance Delta"}
+          <div className="hairline-t pt-4">
+            <div className="font-mono-tech text-[11px] uppercase text-[var(--muted)]">
+              {lang === "fr" ? "Impact fréquentation" : "Attendance Delta"}
             </div>
-            <div className="mt-1 font-mono text-2xl font-bold">
+            <div className="mt-1 font-editorial text-4xl">
               {sim.projectedAttendanceChangePct > 0 ? "+" : ""}
               {sim.projectedAttendanceChangePct}%
             </div>
           </div>
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface-elev)] p-4">
-            <div className="text-xs text-[var(--muted)]">Occupancy Classifier</div>
-            <div className="mt-1 font-mono text-2xl font-bold">F1 = 0.69</div>
-            <div className="font-mono text-[11px] text-[var(--muted)]">5-fold stratified CV</div>
+          <div className="hairline-t pt-4">
+            <div className="font-mono-tech text-[11px] uppercase text-[var(--muted)]">Occupancy Classifier</div>
+            <div className="mt-1 font-editorial text-4xl">F1 = 0.69</div>
+            <div className="font-mono-tech text-[11px] text-[var(--muted)]">5-fold stratified CV</div>
           </div>
-          <p className="col-span-2 text-[11px] text-[var(--muted)]">
+          <p className="col-span-2 text-[11px] leading-relaxed text-[var(--muted)]">
             {lang === "fr"
               ? "Limite méthodologique : l'élasticité (-0,11 pt/€) reflète une corrélation statistique observée sur 92 événements, non une causalité expérimentale pure."
               : "Methodological limit: elasticity (-0.11 pt/€) reflects observed statistical correlation across 92 events, not pure experimental causality."}

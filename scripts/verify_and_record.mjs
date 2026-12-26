@@ -124,11 +124,12 @@ async function exerciseInteractions(browser) {
   await page.keyboard.press("Escape");
   await page.waitForTimeout(250);
 
-  // 4. Switch ProjectUniverse to Collection Mode
+  // 4. Switch ProjectUniverse to Collection Mode & capture visual plates
   const collectionBtn = page.getByRole("button", { name: /Mode Collection|Collection Mode/i });
   await collectionBtn.scrollIntoViewIfNeeded();
   await collectionBtn.click();
-  await page.waitForTimeout(300);
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: path.join(SCREENSHOT_DIR, "projects_universe.png"), fullPage: false });
 
   // 5. Switch Aether workspace screen
   const quantBtn = page.getByRole("button", { name: "Quantitative Research" });
@@ -223,9 +224,9 @@ async function recordVideos(browser) {
 
   // Transcode with ffmpeg to H.264 yuv420p
   const jobs = [
-    ["promo_raw.webm", "portfolio_promo_60s.mp4"],
-    ["walkthrough_raw.webm", "portfolio_walkthrough_desktop.mp4"],
-    ["mobile_raw.webm", "portfolio_mobile_demo.mp4"],
+    ["promo_raw.webm", "portfolio_v1_1_promo_60s.mp4"],
+    ["walkthrough_raw.webm", "portfolio_v1_1_walkthrough_desktop.mp4"],
+    ["mobile_raw.webm", "portfolio_v1_1_mobile_demo.mp4"],
   ];
   for (const [src, dst] of jobs) {
     execFileSync(

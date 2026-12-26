@@ -1,23 +1,31 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #f6f3ec;
-  --surface-card: #ffffff;
+  --bg: #f7f4ed;
   --surface-elev: #efeae0;
-  --ink: #14161b;
-  --muted: #525866;
-  --border: rgba(20, 22, 27, 0.14);
-  --accent-hero: #d94e28;
+  --surface-subtle: rgba(20, 20, 19, 0.035);
+  --ink: #141413;
+  --muted: #57564f;
+  --rule: rgba(20, 20, 19, 0.11);
+  --accent-hero: #c8431f;
+  --accent-quant: #1d4ed8;
+  --accent-vision: #0f766e;
+  --accent-dome: #b45309;
+  --accent-align: #6d28d9;
 }
 
 [data-theme="dark"] {
-  --bg: #0b0c10;
-  --surface-card: #14161f;
-  --surface-elev: #1b1f2c;
-  --ink: #f3efe6;
+  --bg: #07080b;
+  --surface-elev: #101219;
+  --surface-subtle: rgba(244, 241, 234, 0.035);
+  --ink: #f4f1ea;
   --muted: #9ca3af;
-  --border: rgba(243, 239, 230, 0.14);
-  --accent-hero: #e05d38;
+  --rule: rgba(244, 241, 234, 0.11);
+  --accent-hero: #e05a33;
+  --accent-quant: #3b82f6;
+  --accent-vision: #14b8a6;
+  --accent-dome: #f59e0b;
+  --accent-align: #8b5cf6;
 }
 
 html {
@@ -27,12 +35,55 @@ html {
 body {
   background-color: var(--bg);
   color: var(--ink);
-  font-family: -apple-system, BlinkMacSystemFont, "Space Grotesk", "Inter", sans-serif;
-  transition: background-color 0.25s ease, color 0.25s ease;
+  font-family: var(--font-sans), -apple-system, BlinkMacSystemFont, sans-serif;
+  transition: background-color 0.35s ease, color 0.35s ease;
+  overflow-x: hidden;
+}
+
+.font-editorial {
+  font-family: var(--font-serif), Georgia, serif;
+}
+
+.font-mono-tech {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+.hairline-t {
+  border-top: 1px solid var(--rule);
+}
+
+.hairline-b {
+  border-bottom: 1px solid var(--rule);
+}
+
+.reveal-block {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reveal-block.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Custom subtle scrollbars for horizontal snap gallery */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  .reveal-block {
+    opacity: 1;
+    transform: none;
+    transition: none;
   }
 }

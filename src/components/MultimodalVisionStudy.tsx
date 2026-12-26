@@ -114,22 +114,36 @@ export default function MultimodalVisionStudy({ lang }: { lang: "fr" | "en" }) {
   const rgbDim = encoder === "CLIP ViT-L/14" ? 1024 : 768;
 
   return (
-    <section id="case-vision" className="space-y-6 rounded-3xl border border-[var(--border)] bg-[var(--surface-card)] p-6 sm:p-8">
-      <div className="space-y-2">
-        <span className="font-mono text-xs font-semibold uppercase tracking-widest text-[#0F766E]">
-          Case Study 02 · Featured (Tier B)
-        </span>
-        <h2 className="text-3xl font-bold">Multimodal Facial Expression &amp; Monocular Depth</h2>
-        <p className="max-w-3xl text-sm text-[var(--muted)]">
-          {lang === "fr"
-            ? "Modèle géométrique 3D synthétique illustratif (aucune donnée biométrique réelle). Fusion de descripteurs CLIP ViT-L/14 (1 024-D) / SigLIP2 B/16 (768-D) avec 20 descripteurs de profondeur monoculaire (Depth Pro 2)."
-            : "Illustrative synthetic 3D relief model (zero real biometric data). Fuses CLIP ViT-L/14 (1,024-D) / SigLIP2 B/16 (768-D) embeddings with 20-D monocular depth descriptors (Depth Pro 2)."}
-        </p>
+    <section id="case-vision" className="hairline-t space-y-10 pt-20 sm:pt-28">
+      <div className="grid gap-8 lg:grid-cols-12 lg:items-end">
+        <div className="space-y-3 lg:col-span-8">
+          <span className="font-mono-tech text-[11px] uppercase tracking-[0.22em] text-[var(--accent-vision)]">
+            03 · Case Study · Computer Vision &amp; ML (Tier B)
+          </span>
+          <h2 className="font-editorial text-4xl tracking-tight sm:text-6xl">
+            Multimodal Facial Expression &amp; Monocular Depth
+          </h2>
+          <p className="max-w-2xl text-sm leading-relaxed text-[var(--muted)]">
+            {lang === "fr"
+              ? "Fusion de descripteurs visuels CLIP / SigLIP2 et de 20 descripteurs géométriques de profondeur monoculaire (Apple Depth Pro 2), illustrée par une surface synthétique 3D."
+              : "Fusing CLIP / SigLIP2 embeddings with 20-D monocular depth descriptors (Apple Depth Pro 2), illustrated via an interactive synthetic 3D relief."}
+          </p>
+        </div>
+        <div className="flex gap-6 font-mono-tech text-xs lg:col-span-4 lg:justify-end">
+          <div>
+            <div className="text-[var(--muted)]">CLIP + Depth</div>
+            <div className="text-lg font-semibold text-[var(--accent-vision)]">1,044-D</div>
+          </div>
+          <div>
+            <div className="text-[var(--muted)]">SigLIP2 + Depth</div>
+            <div className="text-lg font-semibold text-[var(--accent-vision)]">788-D</div>
+          </div>
+        </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-12">
-        <div className="space-y-3 lg:col-span-7">
-          <div ref={canvasRef} className="h-[300px] w-full overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface-elev)]" />
+      <div className="grid gap-10 lg:grid-cols-12 lg:items-center">
+        <div className="space-y-4 lg:col-span-7">
+          <div ref={canvasRef} className="h-[340px] w-full overflow-hidden rounded-2xl bg-[#07080B]" />
           <div className="flex flex-wrap items-center gap-2 text-xs">
             {(
               [
@@ -143,8 +157,10 @@ export default function MultimodalVisionStudy({ lang }: { lang: "fr" | "en" }) {
                 key={k}
                 type="button"
                 onClick={() => setLayer(k)}
-                className={`rounded-full px-3 py-1 font-medium ${
-                  layer === k ? "bg-[#0F766E] text-white" : "border border-[var(--border)] text-[var(--muted)]"
+                className={`rounded-full px-3.5 py-1.5 font-mono-tech text-[11px] transition ${
+                  layer === k
+                    ? "bg-[var(--accent-vision)] text-white"
+                    : "bg-[var(--surface-subtle)] text-[var(--muted)] hover:text-[var(--ink)]"
                 }`}
               >
                 {lbl}
@@ -153,9 +169,9 @@ export default function MultimodalVisionStudy({ lang }: { lang: "fr" | "en" }) {
           </div>
         </div>
 
-        <div className="space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--surface-elev)] p-5 lg:col-span-5">
-          <div className="space-y-2 text-xs">
-            <label className="block font-medium">
+        <div className="space-y-6 lg:col-span-5">
+          <div className="space-y-4 text-xs">
+            <label className="block font-mono-tech">
               {lang === "fr" ? `Rotation (${yaw}°)` : `Orbit Yaw (${yaw}°)`}
               <input
                 type="range"
@@ -163,10 +179,10 @@ export default function MultimodalVisionStudy({ lang }: { lang: "fr" | "en" }) {
                 max={60}
                 value={yaw}
                 onChange={(e) => setYaw(Number(e.target.value))}
-                className="mt-1 w-full"
+                className="mt-2 w-full accent-[#14B8A6]"
               />
             </label>
-            <label className="block font-medium">
+            <label className="block font-mono-tech">
               {lang === "fr" ? `Zoom (${zoom.toFixed(1)})` : `Zoom (${zoom.toFixed(1)})`}
               <input
                 type="range"
@@ -175,14 +191,14 @@ export default function MultimodalVisionStudy({ lang }: { lang: "fr" | "en" }) {
                 step={0.1}
                 value={zoom}
                 onChange={(e) => setZoom(Number(e.target.value))}
-                className="mt-1 w-full"
+                className="mt-2 w-full accent-[#14B8A6]"
               />
             </label>
           </div>
 
-          <div className="space-y-2 border-t border-[var(--border)] pt-3">
-            <div className="text-xs font-semibold">
-              {lang === "fr" ? "Architecture d'embedding comparée" : "Compared Embedding Architecture"}
+          <div className="hairline-t space-y-3 pt-5">
+            <div className="font-mono-tech text-[11px] uppercase tracking-wider text-[var(--muted)]">
+              {lang === "fr" ? "Architecture d'embedding" : "Embedding Architecture"}
             </div>
             <div className="flex gap-2 text-xs">
               {(["CLIP ViT-L/14", "SigLIP2 B/16"] as const).map((enc) => (
@@ -190,23 +206,21 @@ export default function MultimodalVisionStudy({ lang }: { lang: "fr" | "en" }) {
                   key={enc}
                   type="button"
                   onClick={() => setEncoder(enc)}
-                  className={`rounded-lg px-3 py-1.5 font-mono ${
-                    encoder === enc ? "bg-[#0F766E] text-white" : "border border-[var(--border)]"
+                  className={`rounded-full px-3.5 py-1.5 font-mono-tech text-[11px] ${
+                    encoder === enc ? "bg-[var(--accent-vision)] text-white" : "bg-[var(--surface-subtle)] text-[var(--muted)]"
                   }`}
                 >
                   {enc}
                 </button>
               ))}
             </div>
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-card)] p-3 font-mono text-xs">
-              <div>RGB Embedding: {rgbDim}-D</div>
-              <div>Depth Relief (Depth Pro 2): 20-D</div>
-              <div className="mt-1 font-bold text-[#0F766E]">Fused Vector: {rgbDim + 20}-D</div>
+            <div className="font-mono-tech text-xs text-[var(--muted)]">
+              {rgbDim}-D RGB + 20-D Depth Pro 2 = <span className="font-semibold text-[var(--accent-vision)]">{rgbDim + 20}-D Fused</span>
             </div>
-            <p className="text-[11px] text-[var(--muted)]">
+            <p className="text-[11px] leading-relaxed text-[var(--muted)]">
               {lang === "fr"
-                ? "Note scientifique & éthique : visualisation géométrique illustrative, non une activation neuronale directe. Une expression faciale ne permet pas de déduire avec certitude une émotion intérieure."
-                : "Scientific & ethical note: illustrative geometric view, not raw model activations. Facial expressions do not deterministically reveal internal emotions."}
+                ? "Note éthique : surface géométrique synthétique illustrative (aucune donnée biométrique réelle)."
+                : "Ethical note: illustrative synthetic relief (zero real biometric data)."}
             </p>
           </div>
         </div>
