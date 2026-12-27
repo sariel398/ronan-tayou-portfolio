@@ -257,8 +257,8 @@ export function LivingBackground({
       uniforms.uCyan.value.set(isDark ? "#22D3EE" : "#008C96");
       uniforms.uBlue.value.set(isDark ? "#3B82F6" : "#2353C6");
       uniforms.uIndigo.value.set(isDark ? "#818CF8" : "#171D76");
-      uniforms.uAlphaScale.value = isDark ? 0.88 : 0.44;
-      uniforms.uMeshAlpha.value = isDark ? 1.0 : 0.46;
+      uniforms.uAlphaScale.value = isDark ? 0.56 : 0.44;
+      uniforms.uMeshAlpha.value = isDark ? 0.58 : 0.46;
 
       if (motionRef.current) {
         currentSpeed += (targetMood.speed - currentSpeed) * 0.04;
