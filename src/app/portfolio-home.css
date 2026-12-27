@@ -1,6 +1,6 @@
 .portfolio-header,
 .portfolio-intro {
-  --home-paper: #f5f6fa;
+  --home-paper: #eff2f7;
   --home-edge: clamp(16px, 3.65vw, 61px);
   --home-rule: #c3cee1;
 }
@@ -543,7 +543,7 @@
 
 @media (max-width: 600px) {
   [data-theme="light"] :is(.portfolio-header, .portfolio-intro) {
-    --home-paper: #f7f8fc;
+    --home-paper: #eff2f7;
   }
 
   .portfolio-header-inner {

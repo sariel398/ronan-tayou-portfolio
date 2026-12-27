@@ -3,10 +3,10 @@
 
 :root {
   color-scheme: light;
-  --bg: #F7F8FC;
-  --bg-soft: #F0F3F9;
-  --surface: #FFFFFF;
-  --surface-elevated: #FFFFFF;
+  --bg: #EFF2F7;
+  --bg-soft: #E6EBF3;
+  --surface: #F6F8FB;
+  --surface-elevated: #FAFBFD;
   --text: #080F2D;
   --text-secondary: #11182F;
   --text-muted: #394663;
@@ -23,7 +23,7 @@
   --border-strong: #B8C5D8;
   --bubble-esoptron: #EEF2F8;
   --bubble-user: #084C61;
-  --veil-bg: rgba(247, 248, 252, 0.78);
+  --veil-bg: rgba(239, 242, 247, 0.80);
   --veil-border: rgba(204, 213, 229, 0.55);
   --shadow-soft: 0 8px 30px -12px rgba(8, 15, 45, 0.08);
   /* Legacy variable aliases for seamless Light & Dark harmonization */

@@ -63,20 +63,20 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="fr"
-      data-theme="dark"
+      data-theme="light"
       suppressHydrationWarning
-      style={{ colorScheme: "dark" }}
+      style={{ colorScheme: "light" }}
       className={`${playfairDisplay.variable} ${inter.variable} ${jetbrainsMono.variable}`}
     >
       <head>
-        <meta name="theme-color" content="#060A16" />
+        <meta name="theme-color" content="#EFF2F7" />
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var p=new URLSearchParams(window.location.search).get("theme");var s=window.localStorage.getItem("rt_theme");var t=(p==="light"||p==="dark")?p:(s==="light"||s==="dark")?s:"dark";var r=document.documentElement;r.setAttribute("data-theme",t);r.style.colorScheme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t==="dark"?"#060A16":"#F7F8FC");}catch(e){}})();`,
+            __html: `(function(){try{var p=new URLSearchParams(window.location.search).get("theme");var s=window.localStorage.getItem("rt_theme_pref");var t=(p==="light"||p==="dark")?p:(s==="light"||s==="dark")?s:"light";var r=document.documentElement;r.setAttribute("data-theme",t);r.style.colorScheme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t==="dark"?"#060A16":"#EFF2F7");}catch(e){}})();`,
           }}
         />
       </head>
-      <body className="min-h-screen antialiased selection:bg-[#22D3EE]/25 selection:text-current">
+      <body className="min-h-screen antialiased selection:bg-[#008C96]/25 selection:text-current">
         {children}
       </body>
     </html>

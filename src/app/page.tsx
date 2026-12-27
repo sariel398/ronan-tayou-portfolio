@@ -27,7 +27,7 @@ function closeMenuOnEscape(event: React.KeyboardEvent<HTMLDetailsElement>) {
 
 export default function HomePage() {
   const [lang, setLang] = useState<"fr" | "en">("fr");
-  const [theme, setTheme] = useState<"light" | "dark">("dark");
+  const [theme, setTheme] = useState<"light" | "dark">("light");
   const [recruiterMode, setRecruiterMode] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [activeSection, setActiveSection] = useState("home");
@@ -44,7 +44,7 @@ export default function HomePage() {
     document.documentElement.style.colorScheme = theme;
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute("content", theme === "dark" ? "#060A16" : "#F7F8FC");
+      metaTheme.setAttribute("content", theme === "dark" ? "#060A16" : "#EFF2F7");
     }
   }, [theme]);
 
@@ -59,7 +59,7 @@ export default function HomePage() {
         setLang(qLang);
       }
       const qTheme = params.get("theme");
-      const savedTheme = window.localStorage.getItem("rt_theme");
+      const savedTheme = window.localStorage.getItem("rt_theme_pref");
       if (qTheme === "light" || qTheme === "dark") {
         setTheme(qTheme);
       } else if (savedTheme === "light" || savedTheme === "dark") {
@@ -80,7 +80,7 @@ export default function HomePage() {
   const toggleTheme = () => {
     setTheme((prev) => {
       const next = prev === "light" ? "dark" : "light";
-      window.localStorage.setItem("rt_theme", next);
+      window.localStorage.setItem("rt_theme_pref", next);
       return next;
     });
   };
