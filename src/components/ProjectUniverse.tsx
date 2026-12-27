@@ -71,7 +71,7 @@ export function ProjectUniverse({ lang, recruiterMode = false }: ProjectUniverse
               href={card.href}
               className="group block overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-soft)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--accent-cyan)]"
             >
-              <div className="relative aspect-[2.35/1] w-full overflow-hidden bg-[#071026]">
+              <div className="relative aspect-[2.8/1] w-full overflow-hidden bg-[#071026]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={assetPath(card.image)}
@@ -80,7 +80,7 @@ export function ProjectUniverse({ lang, recruiterMode = false }: ProjectUniverse
                   className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                 />
               </div>
-              <div className="flex items-center justify-between gap-3 px-4 py-3.5">
+              <div className="flex items-center justify-between gap-3 px-4 py-3">
                 <div className="min-w-0">
                   <h3 className="font-editorial text-[1.45rem] leading-tight font-bold text-[var(--text)]">
                     {title}

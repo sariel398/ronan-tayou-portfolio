@@ -18,6 +18,7 @@ interface RTParticleStageProps {
   shape?: StageShape;
   onShapeChange?: (shape: StageShape) => void;
   hideBar?: boolean;
+  motionEnabled?: boolean;
 }
 
 interface ShapeOption {
@@ -80,20 +81,74 @@ const PARTICLE_VERT = `
   uniform float uDpr;
   uniform float uBaseSize;
   uniform float uTime;
+  uniform float uMorphMix; // 1.0 in RT mode, 0.0 in other shapes
+  uniform vec2 uPointer;
+  uniform float uHoverActive;
+
   attribute float aSize;
-  attribute float aSeed;
+  attribute float aPhase;
+  attribute float aKind; // 0 = letter body, 1 = edge halo, 2 = orbital ribbon
+  attribute vec3 aTangent;
+
   varying vec3 vColor;
   varying float vDepth;
+  varying float vKind;
+
+  vec3 evalRibbon(float u, float strand) {
+    float x = (u - 0.5) * 9.2;
+    float y = 0.0;
+    float z = 0.0;
+    if (strand < 0.5) {
+      // Upper-left sweeping crest across R & T
+      y = sin(u * 4.4 + 0.5) * 1.15 - (u - 0.5) * 0.7;
+      z = cos(u * 4.8) * 0.92;
+    } else if (strand < 1.5) {
+      // Lower-left to upper-right orbital trajectory passing in front & behind
+      y = sin(u * 3.8 - 0.9) * 1.05 + (u - 0.5) * 0.85;
+      z = -cos(u * 4.2) * 0.88;
+    } else {
+      // Sweeping lower horizon ribbon
+      y = -1.55 + sin(u * 5.2) * 0.45;
+      z = sin(u * 3.6) * 0.65;
+    }
+    return vec3(x, y, z);
+  }
 
   void main() {
     vColor = color;
+    vKind = aKind;
     vec3 p = position;
-    p.y += sin(uTime * 1.15 + aSeed * 6.2831) * 0.018;
-    p.z += cos(uTime * 0.9 + aSeed * 6.2831) * 0.016;
+
+    if (aKind > 1.5 && uMorphMix > 0.5) {
+      // Continuous parametric circulation along the 3 orbital ribbons
+      float strand = floor(aSize * 3.0);
+      float u = fract(aPhase + uTime * (0.085 + strand * 0.018));
+      p = evalRibbon(u, strand) + aTangent * 0.08;
+    } else if (aKind > 0.5 && uMorphMix > 0.5) {
+      // Edge halo particles gently detach and rejoin along smooth elliptical loops
+      float ang = aPhase * 6.2831 + uTime * 1.35;
+      p += aTangent * (sin(ang) * 0.14) + vec3(cos(ang), sin(ang), cos(ang * 0.7)) * 0.055;
+    } else {
+      // Autonomous flow inside the R and T strokes + active circulation in other modes
+      float flow = sin(aPhase * 6.2831 + uTime * 1.65);
+      p += aTangent * (flow * 0.085);
+      p.z += cos(aPhase * 6.2831 + uTime * 1.1) * 0.045;
+    }
+
+    // Hover local repulsion with smooth falloff
+    if (uHoverActive > 0.01) {
+      vec2 worldPtr = uPointer * vec2(4.2, 2.4);
+      vec2 d = p.xy - worldPtr;
+      float dist = length(d);
+      float push = exp(-dist * 1.15) * 0.42 * uHoverActive;
+      p.xy += normalize(d + vec2(0.0001)) * push;
+      p.z += push * 0.5;
+    }
+
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     gl_Position = projectionMatrix * mv;
     float dist = max(1.5, -mv.z);
-    gl_PointSize = clamp(uBaseSize * aSize * uDpr * (6.4 / dist), 1.8, 12.0);
+    gl_PointSize = clamp(uBaseSize * aSize * uDpr * (6.6 / dist), 1.6, 10.5);
     vDepth = clamp((p.z + 1.4) / 2.8, 0.25, 1.0);
   }
 `;
@@ -101,40 +156,94 @@ const PARTICLE_VERT = `
 const PARTICLE_FRAG = `
   varying vec3 vColor;
   varying float vDepth;
+  varying float vKind;
 
   void main() {
     float d = length(gl_PointCoord - vec2(0.5));
     if (d > 0.5) discard;
-    float core = smoothstep(0.5, 0.16, d);
-    gl_FragColor = vec4(vColor, core * (0.72 + 0.28 * vDepth));
+    float core = smoothstep(0.5, 0.18, d);
+    float alpha = core * (0.76 + 0.24 * vDepth);
+    gl_FragColor = vec4(vColor, alpha);
   }
 `;
 
-function sampleSerifRTPoints(
-  count: number,
-  fontFamily: string
-): { positions: Float32Array; sizes: Float32Array; shades: Float32Array } {
+function sampleVectorRTPoints(count: number): {
+  positions: Float32Array;
+  tangents: Float32Array;
+  phases: Float32Array;
+  sizes: Float32Array;
+  kinds: Float32Array;
+  shades: Float32Array;
+} {
   const positions = new Float32Array(count * 3);
+  const tangents = new Float32Array(count * 3);
+  const phases = new Float32Array(count);
   const sizes = new Float32Array(count);
+  const kinds = new Float32Array(count);
   const shades = new Float32Array(count);
-  if (typeof document === "undefined") return { positions, sizes, shades };
+  if (typeof document === "undefined") {
+    return { positions, tangents, phases, sizes, kinds, shades };
+  }
 
+  // Vectorial rasterization matching Cibles/RT-Detail.png:
+  // R on the left with sharp serifs, curved bowl, and a LONG sweeping diagonal leg reaching beneath T.
+  // T tucked right & slightly lower with horizontal crossbar, drooping serif tips, and central stem.
   const canvas = document.createElement("canvas");
-  canvas.width = 760;
-  canvas.height = 460;
+  canvas.width = 900;
+  canvas.height = 520;
   const ctx = canvas.getContext("2d");
-  if (!ctx) return { positions, sizes, shades };
+  if (!ctx) return { positions, tangents, phases, sizes, kinds, shades };
 
   ctx.fillStyle = "#000";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = "#fff";
-  ctx.textBaseline = "middle";
-  ctx.textAlign = "center";
 
-  ctx.font = `700 355px ${fontFamily}`;
-  ctx.fillText("R", 268, 224);
-  ctx.font = `700 340px ${fontFamily}`;
-  ctx.fillText("T", 516, 266);
+  // Draw R vector silhouette
+  ctx.beginPath();
+  // Left vertical stem & top/bottom serifs
+  ctx.moveTo(155, 86);
+  ctx.lineTo(318, 86);
+  ctx.bezierCurveTo(398, 86, 442, 128, 442, 186);
+  ctx.bezierCurveTo(442, 238, 400, 272, 344, 280);
+  // Long sweeping diagonal leg with flared foot extending right beneath T
+  ctx.bezierCurveTo(390, 326, 442, 378, 502, 404);
+  ctx.lineTo(486, 418);
+  ctx.bezierCurveTo(418, 410, 354, 346, 294, 284);
+  ctx.lineTo(266, 284);
+  ctx.lineTo(266, 378);
+  ctx.lineTo(304, 396);
+  ctx.lineTo(155, 396);
+  ctx.lineTo(196, 376);
+  ctx.lineTo(196, 106);
+  ctx.closePath();
+
+  // Counterform (inner bowl of R)
+  ctx.moveTo(266, 118);
+  ctx.lineTo(266, 254);
+  ctx.lineTo(312, 254);
+  ctx.bezierCurveTo(360, 254, 384, 224, 384, 186);
+  ctx.bezierCurveTo(384, 146, 358, 118, 312, 118);
+  ctx.closePath();
+  ctx.fill("evenodd");
+
+  // Draw T vector silhouette (interlocking right & slightly lower)
+  ctx.beginPath();
+  ctx.moveTo(450, 178);
+  ctx.lineTo(476, 144);
+  ctx.lineTo(726, 144);
+  ctx.lineTo(752, 178);
+  ctx.lineTo(728, 198);
+  ctx.lineTo(712, 174);
+  ctx.lineTo(632, 174);
+  ctx.lineTo(632, 434);
+  ctx.lineTo(676, 456);
+  ctx.lineTo(520, 456);
+  ctx.lineTo(564, 434);
+  ctx.lineTo(564, 174);
+  ctx.lineTo(488, 174);
+  ctx.lineTo(472, 198);
+  ctx.closePath();
+  ctx.fill();
 
   const img = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
   const interior: Array<[number, number]> = [];
@@ -153,17 +262,34 @@ function sampleSerifRTPoints(
       }
     }
   }
+
   const allHits = interior.length > 0 ? interior : edge;
-  if (allHits.length === 0) return { positions, sizes, shades };
+  if (allHits.length === 0) return { positions, tangents, phases, sizes, kinds, shades };
 
   const ribbonCount = Math.floor(count * 0.18);
-  const edgeCount = Math.floor(count * 0.10);
+  const edgeCount = Math.floor(count * 0.08);
   const bodyCount = count - ribbonCount - edgeCount;
 
   const toWorld = (px: number, py: number) => [
-    (px / canvas.width - 0.5) * 7.6,
-    (0.5 - py / canvas.height) * 4.6,
+    (px / canvas.width - 0.5) * 8.2,
+    (0.5 - py / canvas.height) * 4.8,
   ];
+
+  // Stroke tangent direction helper so particles flow along R & T letterforms
+  const strokeTangent = (px: number, py: number): [number, number, number] => {
+    if (px < 460) {
+      // R: left stem flows up, bowl flows clockwise, diagonal leg flows down-right
+      if (px < 275) return [0.05, 0.98, 0.12];
+      if (py < 270) {
+        const angle = Math.atan2(py - 186, px - 310) + Math.PI / 2;
+        return [Math.cos(angle), -Math.sin(angle), 0.15];
+      }
+      return [0.76, -0.64, 0.1];
+    }
+    // T: crossbar flows left-to-right, stem flows downward
+    if (py < 195) return [0.98, -0.05, 0.12];
+    return [0.05, -0.98, 0.12];
+  };
 
   for (let i = 0; i < bodyCount; i++) {
     const pick = allHits[(i * 7919 + (i % 13) * 31) % allHits.length];
@@ -172,15 +298,19 @@ function sampleSerifRTPoints(
     const h2 = Math.sin(i * 78.233) * 12543.113;
     const r1 = h1 - Math.floor(h1);
     const r2 = h2 - Math.floor(h2);
-    const jx = (r1 - 0.5) * 0.055;
-    const jy = (r2 - 0.5) * 0.055;
-    const wz = Math.sin((wx + 3.5) * 0.65) * 0.28 + (r1 - 0.5) * 0.34;
-    positions[i * 3] = wx + jx;
-    positions[i * 3 + 1] = wy + jy;
-    positions[i * 3 + 2] = wz;
-    sizes[i] = 0.72 + r2 * 1.15;
-    const band = Math.sin(wx * 1.15 - wy * 0.65) * 0.5 + 0.5;
-    shades[i] = Math.min(1, Math.max(0, band * 0.85 + r1 * 0.22));
+    const [tx, ty, tz] = strokeTangent(pick[0], pick[1]);
+
+    positions[i * 3] = wx + (r1 - 0.5) * 0.04;
+    positions[i * 3 + 1] = wy + (r2 - 0.5) * 0.04;
+    positions[i * 3 + 2] = Math.sin((wx + 3.5) * 0.6) * 0.25 + (r1 - 0.5) * 0.28;
+    tangents[i * 3] = tx;
+    tangents[i * 3 + 1] = ty;
+    tangents[i * 3 + 2] = tz;
+    phases[i] = r1;
+    sizes[i] = 0.62 + r2 * 0.92;
+    kinds[i] = 0.0;
+    const band = Math.sin(wx * 1.15 - wy * 0.72) * 0.5 + 0.5;
+    shades[i] = Math.min(1, Math.max(0, band * 0.85 + r1 * 0.2));
   }
 
   const edgePool = edge.length > 0 ? edge : allHits;
@@ -189,12 +319,17 @@ function sampleSerifRTPoints(
     const pick = edgePool[(i * 4999) % edgePool.length];
     const [wx, wy] = toWorld(pick[0], pick[1]);
     const ang = i * 2.39996;
-    const dist = 0.04 + ((i * 19) % 100) / 100 * 0.28;
+    const dist = 0.03 + ((i * 19) % 100) / 100 * 0.22;
     positions[idx * 3] = wx + Math.cos(ang) * dist;
     positions[idx * 3 + 1] = wy + Math.sin(ang) * dist;
-    positions[idx * 3 + 2] = Math.sin(ang) * 0.42;
-    sizes[idx] = 0.45 + ((i * 7) % 10) * 0.06;
-    shades[idx] = 0.55 + ((i * 13) % 100) / 250;
+    positions[idx * 3 + 2] = Math.sin(ang) * 0.36;
+    tangents[idx * 3] = Math.cos(ang);
+    tangents[idx * 3 + 1] = Math.sin(ang);
+    tangents[idx * 3 + 2] = 0.2;
+    phases[idx] = (i % 100) / 100;
+    sizes[idx] = 0.44 + ((i * 7) % 10) * 0.055;
+    kinds[idx] = 1.0;
+    shades[idx] = 0.6 + ((i * 13) % 100) / 250;
   }
 
   for (let j = 0; j < ribbonCount; j++) {
@@ -202,28 +337,19 @@ function sampleSerifRTPoints(
     const t = j / Math.max(1, ribbonCount - 1);
     const strand = j % 3;
     const u = (t - 0.5) * 2.0;
-    let rx = u * 4.55;
-    let ry = 0;
-    let rz = 0;
-    if (strand === 0) {
-      ry = Math.sin(u * 2.4 + 0.6) * 1.05 + (t - 0.5) * -0.55 + Math.sin(j * 0.9) * 0.14;
-      rz = Math.cos(u * 2.4) * 0.72;
-    } else if (strand === 1) {
-      ry = Math.sin(u * 2.1 - 0.7) * 0.95 + (t - 0.5) * 0.65 + Math.cos(j * 0.7) * 0.14;
-      rz = -Math.cos(u * 2.1) * 0.68;
-    } else {
-      rx = u * 4.8;
-      ry = -1.45 + Math.sin(u * 3.1) * 0.48 + ((j % 9) - 4) * 0.045;
-      rz = Math.sin(u * 2.0) * 0.5;
-    }
-    positions[idx * 3] = rx;
-    positions[idx * 3 + 1] = ry;
-    positions[idx * 3 + 2] = rz;
-    sizes[idx] = 0.42 + ((j * 11) % 10) * 0.065;
-    shades[idx] = 0.35 + t * 0.65;
+    positions[idx * 3] = u * 4.6;
+    positions[idx * 3 + 1] = Math.sin(u * 2.2 + strand) * 0.9;
+    positions[idx * 3 + 2] = Math.cos(u * 2.2) * 0.85;
+    tangents[idx * 3] = 0.0;
+    tangents[idx * 3 + 1] = Math.sin(j * 0.7) * 0.8;
+    tangents[idx * 3 + 2] = Math.cos(j * 0.9) * 0.6;
+    phases[idx] = t;
+    sizes[idx] = (strand + 0.32) / 3.0; // encodes strand (0,1,2) + size
+    kinds[idx] = 2.0;
+    shades[idx] = 0.38 + t * 0.62;
   }
 
-  return { positions, sizes, shades };
+  return { positions, tangents, phases, sizes, kinds, shades };
 }
 
 function buildShapeTargets(count: number, shape: StageShape): Float32Array {
@@ -237,7 +363,7 @@ function buildShapeTargets(count: number, shape: StageShape): Float32Array {
     let z = 0;
 
     if (shape === "cloud") {
-      const r = 2.15 + Math.sin(i * 0.37) * 0.95;
+      const r = 2.2 + Math.sin(i * 0.37) * 0.95;
       x = r * Math.sin(phi) * Math.cos(theta) * 1.45;
       y = r * Math.cos(phi) * 0.95;
       z = r * Math.sin(phi) * Math.sin(theta);
@@ -288,6 +414,7 @@ export function RTParticleStage({
   shape: controlledShape,
   onShapeChange,
   hideBar = false,
+  motionEnabled = true,
 }: RTParticleStageProps) {
   const mountRef = useRef<HTMLDivElement>(null);
   const [internalShape, setInternalShape] = useState<StageShape>("rt");
@@ -299,6 +426,7 @@ export function RTParticleStage({
 
   const shapeRef = useRef<StageShape>(shape);
   const themeRef = useRef(theme);
+  const motionRef = useRef(motionEnabled);
   const [fallback, setFallback] = useState(false);
 
   useEffect(() => {
@@ -309,6 +437,10 @@ export function RTParticleStage({
     themeRef.current = theme;
   }, [theme]);
 
+  useEffect(() => {
+    motionRef.current = motionEnabled;
+  }, [motionEnabled]);
+
   const shapeLabel = useMemo(() => {
     const found = SHAPE_OPTIONS.find((s) => s.id === shape);
     return found ? (lang === "fr" ? found.labelFr : found.labelEn) : "";
@@ -318,11 +450,6 @@ export function RTParticleStage({
     const host = mountRef.current;
     if (!host) return;
 
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      requestAnimationFrame(() => setFallback(true));
-      return;
-    }
-
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
@@ -331,10 +458,9 @@ export function RTParticleStage({
       return;
     }
 
-    let disposed = false;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const width = host.clientWidth || 720;
-    const height = host.clientHeight || 420;
+    const height = host.clientHeight || 400;
     renderer.setPixelRatio(dpr);
     renderer.setSize(width, height);
     renderer.setClearColor(0x000000, 0);
@@ -349,16 +475,11 @@ export function RTParticleStage({
     camera.position.set(0, 0.0, 7.15);
 
     const isMobile = window.innerWidth < 768;
-    const count = isMobile ? 3200 : 8800;
+    const count = isMobile ? 4000 : 12000;
 
-    const resolvedEditorial =
-      getComputedStyle(document.documentElement).getPropertyValue("--font-editorial").trim() ||
-      "'Playfair Display', Georgia, serif";
-
-    const initialRT = sampleSerifRTPoints(count, resolvedEditorial);
-
+    const rtData = sampleVectorRTPoints(count);
     const targetCache: Record<StageShape, Float32Array> = {
-      rt: initialRT.positions,
+      rt: rtData.positions,
       cloud: buildShapeTargets(count, "cloud"),
       neural: buildShapeTargets(count, "neural"),
       surface: buildShapeTargets(count, "surface"),
@@ -367,10 +488,6 @@ export function RTParticleStage({
     };
 
     const currentPos = new Float32Array(targetCache.rt);
-    const sizes = new Float32Array(initialRT.sizes);
-    const shades = new Float32Array(initialRT.shades);
-    const seeds = new Float32Array(count);
-    for (let i = 0; i < count; i++) seeds[i] = ((i * 2654435761) >>> 0) / 4294967295;
     const colors = new Float32Array(count * 3);
 
     const paintColors = (isDark: boolean) => {
@@ -379,7 +496,7 @@ export function RTParticleStage({
       const c3 = new THREE.Color(isDark ? "#38BDF8" : "#2353C6");
       const c4 = new THREE.Color(isDark ? "#22D3EE" : "#008C96");
       for (let i = 0; i < count; i++) {
-        const t = shades[i];
+        const t = rtData.shades[i];
         const c =
           t < 0.35
             ? c1.clone().lerp(c2, t / 0.35)
@@ -396,13 +513,18 @@ export function RTParticleStage({
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.BufferAttribute(currentPos, 3));
     geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-    geo.setAttribute("aSize", new THREE.BufferAttribute(sizes, 1));
-    geo.setAttribute("aSeed", new THREE.BufferAttribute(seeds, 1));
+    geo.setAttribute("aSize", new THREE.BufferAttribute(rtData.sizes, 1));
+    geo.setAttribute("aPhase", new THREE.BufferAttribute(rtData.phases, 1));
+    geo.setAttribute("aKind", new THREE.BufferAttribute(rtData.kinds, 1));
+    geo.setAttribute("aTangent", new THREE.BufferAttribute(rtData.tangents, 3));
 
     const uniforms = {
       uDpr: { value: dpr },
-      uBaseSize: { value: isMobile ? 3.8 : 4.2 },
+      uBaseSize: { value: isMobile ? 3.5 : 3.9 },
       uTime: { value: 0 },
+      uMorphMix: { value: 1.0 },
+      uPointer: { value: new THREE.Vector2(0, 0) },
+      uHoverActive: { value: 0.0 },
     };
     const ptsMat = new THREE.ShaderMaterial({
       vertexShader: PARTICLE_VERT,
@@ -415,46 +537,34 @@ export function RTParticleStage({
     const pointCloud = new THREE.Points(geo, ptsMat);
     scene.add(pointCloud);
 
-    if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(() => {
-        if (disposed) return;
-        const fresh = sampleSerifRTPoints(count, resolvedEditorial);
-        targetCache.rt = fresh.positions;
-        if (shapeRef.current === "rt") {
-          currentPos.set(fresh.positions);
-          (geo.attributes.position as THREE.BufferAttribute).needsUpdate = true;
-        }
-        sizes.set(fresh.sizes);
-        (geo.attributes.aSize as THREE.BufferAttribute).needsUpdate = true;
-        shades.set(fresh.shades);
-        paintColors(themeRef.current === "dark");
-        (geo.attributes.color as THREE.BufferAttribute).needsUpdate = true;
-      });
-    }
-
+    // Subtle animated polygonal constellation mesh behind & around RT
     const meshNodeCount = 72;
-    const meshNodes: Array<[number, number, number]> = [];
+    const meshNodesBase: Array<[number, number, number]> = [];
+    const meshNodesLive: Array<[number, number, number]> = [];
+    const meshEdges: Array<[number, number]> = [];
+
     for (let i = 0; i < meshNodeCount; i++) {
       const r1 = Math.abs(Math.sin(i * 12.9898 + 1.1) * 43758.5453) % 1;
       const r2 = Math.abs(Math.sin(i * 78.233 + 2.3) * 12543.113) % 1;
       const r3 = Math.abs(Math.sin(i * 39.425 + 0.7) * 28411.73) % 1;
-      meshNodes.push([(r1 - 0.44) * 9.8, (r2 - 0.5) * 5.2, -0.55 - r3 * 1.1]);
+      const pt: [number, number, number] = [(r1 - 0.44) * 9.8, (r2 - 0.5) * 5.2, -0.55 - r3 * 1.1];
+      meshNodesBase.push([...pt]);
+      meshNodesLive.push([...pt]);
     }
-    const edgeVerts: number[] = [];
-    for (let i = 0; i < meshNodes.length; i++) {
-      for (let j = i + 1; j < meshNodes.length; j++) {
+    for (let i = 0; i < meshNodeCount; i++) {
+      for (let j = i + 1; j < meshNodeCount; j++) {
         const d = Math.hypot(
-          meshNodes[i][0] - meshNodes[j][0],
-          meshNodes[i][1] - meshNodes[j][1],
-          meshNodes[i][2] - meshNodes[j][2]
+          meshNodesBase[i][0] - meshNodesBase[j][0],
+          meshNodesBase[i][1] - meshNodesBase[j][1],
+          meshNodesBase[i][2] - meshNodesBase[j][2]
         );
-        if (d < 1.85) {
-          edgeVerts.push(...meshNodes[i], ...meshNodes[j]);
-        }
+        if (d < 1.85) meshEdges.push([i, j]);
       }
     }
+
+    const linePos = new Float32Array(meshEdges.length * 6);
     const lineGeo = new THREE.BufferGeometry();
-    lineGeo.setAttribute("position", new THREE.Float32BufferAttribute(edgeVerts, 3));
+    lineGeo.setAttribute("position", new THREE.BufferAttribute(linePos, 3));
     const lineMat = new THREE.LineBasicMaterial({
       color: themeRef.current === "dark" ? "#60A5FA" : "#64748B",
       transparent: true,
@@ -463,30 +573,37 @@ export function RTParticleStage({
     const lineSegments = new THREE.LineSegments(lineGeo, lineMat);
     scene.add(lineSegments);
 
+    const nodePos = new Float32Array(meshNodeCount * 3);
     const nodeGeo = new THREE.BufferGeometry();
-    nodeGeo.setAttribute("position", new THREE.Float32BufferAttribute(meshNodes.flat(), 3));
+    nodeGeo.setAttribute("position", new THREE.BufferAttribute(nodePos, 3));
     const nodeMat = new THREE.PointsMaterial({
       color: themeRef.current === "dark" ? "#38BDF8" : "#334155",
       size: 0.065,
       transparent: true,
-      opacity: 0.45,
+      opacity: 0.48,
     });
     const meshPoints = new THREE.Points(nodeGeo, nodeMat);
     scene.add(meshPoints);
 
-    const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
+    const pointer = { x: 0, y: 0, tx: 0, ty: 0, hoverTarget: 0 };
     const onPointerMove = (e: PointerEvent) => {
+      if (e.pointerType === "touch") return;
       const rect = host.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
       pointer.tx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
       pointer.ty = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+      pointer.hoverTarget = 1;
+    };
+    const onPointerLeave = () => {
+      pointer.hoverTarget = 0;
     };
     host.addEventListener("pointermove", onPointerMove, { passive: true });
+    host.addEventListener("pointerleave", onPointerLeave, { passive: true });
 
     const onResize = () => {
       if (!host) return;
       const w = host.clientWidth || 720;
-      const h = host.clientHeight || 420;
+      const h = host.clientHeight || 400;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
@@ -516,7 +633,10 @@ export function RTParticleStage({
       rafId = requestAnimationFrame(tick);
       const dt = Math.min(clock.getDelta(), 0.05);
       if (paused || !inView) return;
-      time += dt;
+
+      if (motionRef.current) {
+        time += dt;
+      }
       uniforms.uTime.value = time;
 
       if (lastTheme !== themeRef.current) {
@@ -532,6 +652,7 @@ export function RTParticleStage({
         lastShape = shapeRef.current;
         settling = 90;
       }
+      uniforms.uMorphMix.value = shapeRef.current === "rt" ? 1.0 : 0.0;
 
       if (settling > 0) {
         settling -= 1;
@@ -543,24 +664,48 @@ export function RTParticleStage({
         (geo.attributes.position as THREE.BufferAttribute).needsUpdate = true;
       }
 
-      pointer.x += (pointer.tx - pointer.x) * 0.06;
-      pointer.y += (pointer.ty - pointer.y) * 0.06;
+      // Update drifting polygonal nodes & edges
+      for (let i = 0; i < meshNodeCount; i++) {
+        const nx = meshNodesBase[i][0] + Math.sin(time * 0.55 + i) * 0.14;
+        const ny = meshNodesBase[i][1] + Math.cos(time * 0.48 + i * 1.3) * 0.12;
+        const nz = meshNodesBase[i][2] + Math.sin(time * 0.4 + i * 0.7) * 0.1;
+        meshNodesLive[i][0] = nx;
+        meshNodesLive[i][1] = ny;
+        meshNodesLive[i][2] = nz;
+        nodePos[i * 3] = nx;
+        nodePos[i * 3 + 1] = ny;
+        nodePos[i * 3 + 2] = nz;
+      }
+      (nodeGeo.attributes.position as THREE.BufferAttribute).needsUpdate = true;
 
-      pointCloud.rotation.y = pointer.x * 0.24 + Math.sin(time * 0.4) * 0.055;
-      pointCloud.rotation.x = -pointer.y * 0.12;
-      lineSegments.rotation.y = pointCloud.rotation.y * 0.5;
-      lineSegments.rotation.x = pointCloud.rotation.x * 0.5;
-      meshPoints.rotation.copy(lineSegments.rotation);
+      for (let e = 0; e < meshEdges.length; e++) {
+        const [a, b] = meshEdges[e];
+        const base = e * 6;
+        linePos[base] = meshNodesLive[a][0];
+        linePos[base + 1] = meshNodesLive[a][1];
+        linePos[base + 2] = meshNodesLive[a][2];
+        linePos[base + 3] = meshNodesLive[b][0];
+        linePos[base + 4] = meshNodesLive[b][1];
+        linePos[base + 5] = meshNodesLive[b][2];
+      }
+      (lineGeo.attributes.position as THREE.BufferAttribute).needsUpdate = true;
+
+      if (motionRef.current) {
+        pointer.x += (pointer.tx - pointer.x) * 0.06;
+        pointer.y += (pointer.ty - pointer.y) * 0.06;
+        uniforms.uPointer.value.set(pointer.x, pointer.y);
+        uniforms.uHoverActive.value += (pointer.hoverTarget - uniforms.uHoverActive.value) * 0.08;
+      }
 
       renderer.render(scene, camera);
     };
     tick();
 
     return () => {
-      disposed = true;
       cancelAnimationFrame(rafId);
       io.disconnect();
       host.removeEventListener("pointermove", onPointerMove);
+      host.removeEventListener("pointerleave", onPointerLeave);
       window.removeEventListener("resize", onResize);
       document.removeEventListener("visibilitychange", onVis);
       geo.dispose();
@@ -577,8 +722,9 @@ export function RTParticleStage({
     <div className="relative w-full">
       <div
         ref={mountRef}
+        data-testid="rt-particle-stage"
         aria-label={shapeLabel}
-        className="relative h-[280px] w-full sm:h-[330px] lg:h-[375px]"
+        className="relative h-[280px] w-full sm:h-[330px] lg:h-[380px]"
       >
         {fallback && (
           <div className="flex h-full items-center justify-center">

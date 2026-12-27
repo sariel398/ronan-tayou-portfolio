@@ -5,5 +5,5 @@ import ts from "eslint-config-next/typescript";
 export default defineConfig([
   ...next,
   ...ts,
-  globalIgnores(["out/**", ".next/**", "node_modules/**", "next-env.d.ts"]),
+  globalIgnores(["out/**", ".next/**", "node_modules/**", "next-env.d.ts", "public/basis/**"]),
 ]);
