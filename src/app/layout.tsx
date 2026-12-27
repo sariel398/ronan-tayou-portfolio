@@ -24,32 +24,38 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
-const SITE_URL = "https://sariel398.github.io/ronan-tayou-portfolio";
+const siteUrl = "https://sariel398.github.io/ronan-tayou-portfolio/";
+const title = "Ronan Tayou — Exploring Intelligence | Portfolio IA, Data Science et Finance";
+const description =
+  "Portfolio de Ronan Tayou, étudiant à l’ECE Paris. Explorez ses projets en intelligence artificielle, vision multimodale, data science et finance quantitative.";
 
 export const metadata: Metadata = {
-  title: "Ronan Tayou — Exploring Intelligence | AI, Data Science & Quantitative Finance",
-  description:
-    "Interactive research portfolio of Ronan Tayou (ECE Paris): Aether Quant AI, Multimodal Computer Vision, Le Dôme Data Story, Esoptron Documentary Assistant, and April 2027 Internship Profile.",
+  metadataBase: new URL(siteUrl),
+  title,
+  description,
+  alternates: { canonical: siteUrl },
+  robots: { index: true, follow: true },
   openGraph: {
     type: "website",
-    url: `${SITE_URL}/`,
-    title: "Ronan Tayou — Exploring Intelligence",
-    description:
-      "AI Engineering · Data Science · Quantitative Finance — Interactive portfolio & deterministic scientific labs (ECE Paris, Internship April 2027).",
+    url: siteUrl,
+    title,
+    description,
+    siteName: "Ronan Tayou — Exploring Intelligence",
+    locale: "fr_FR",
     images: [
       {
-        url: `${SITE_URL}/media/og-preview.png`,
+        url: new URL("media/og-preview.png", siteUrl),
         width: 1200,
-        height: 627,
-        alt: "Ronan Tayou — Exploring Intelligence Portfolio",
+        height: 630,
+        alt: "Ronan Tayou — Exploring Intelligence",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Ronan Tayou — Exploring Intelligence",
-    description: "AI Engineering · Data Science · Quantitative Finance (ECE Paris, Internship April 2027).",
-    images: [`${SITE_URL}/media/og-preview.png`],
+    title,
+    description,
+    images: [new URL("media/og-preview.png", siteUrl)],
   },
 };
 
