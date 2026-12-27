@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { ArrowRight, Briefcase, ExternalLink, FlaskConical, Landmark, Moon, Search, Sun } from "lucide-react";
+import { ArrowRight, Briefcase, FlaskConical, Github, Landmark, Linkedin, Moon, Search, Sparkles, Sun } from "lucide-react";
 import AetherCaseStudy from "@/components/AetherCaseStudy";
 import AskRonanPanel from "@/components/AskRonanPanel";
 import CommandPalette from "@/components/CommandPalette";
@@ -9,6 +9,7 @@ import InteractiveLab from "@/components/InteractiveLab";
 import LeDomeDataStory from "@/components/LeDomeDataStory";
 import { LivingBackground } from "@/components/LivingBackground";
 import MultimodalVisionStudy from "@/components/MultimodalVisionStudy";
+import { ParticleWave } from "@/components/ParticleWave";
 import { ProjectUniverse } from "@/components/ProjectUniverse";
 import { RTMonogram } from "@/components/RTMonogram";
 import { RTParticleMorphBar, RTParticleStage, type StageShape } from "@/components/RTParticleStage";
@@ -86,33 +87,33 @@ export default function HomePage() {
 
       {/* Reference A Header */}
       <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--bg)]/88 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
-          <a href="#home" className="flex items-center gap-3">
-            <RTMonogram size={30} variant="header" />
+        <div className="page-shell flex items-center justify-between gap-4 py-3.5">
+          <a href="#home" className="flex items-center gap-3.5">
+            <RTMonogram size={34} variant="header" />
             <span className="h-5 w-px bg-[var(--border-strong)]" aria-hidden="true" />
-            <span className="font-mono-tech text-[11px] font-medium tracking-[0.22em] text-[var(--text-muted)] uppercase">
+            <span className="font-mono-tech text-[12px] font-medium tracking-[0.22em] text-[var(--text-muted)] uppercase">
               Exploring Intelligence
             </span>
           </a>
 
-          <nav aria-label="Primary navigation" className="hidden items-center gap-6 lg:flex">
+          <nav aria-label="Primary navigation" className="hidden items-center gap-7 lg:flex">
             {navItems.map((item) => (
               <a
                 key={item.href}
                 href={item.href}
-                className="text-sm font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--accent-indigo)]"
+                className="text-[14.5px] font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--accent-indigo)]"
               >
                 {item.label}
               </a>
             ))}
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <button
               type="button"
               onClick={() => setRecruiterMode((v) => !v)}
               aria-pressed={recruiterMode}
-              className={`hidden items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors sm:inline-flex ${
+              className={`hidden h-9 items-center gap-2 rounded-lg border px-3.5 text-[13px] font-medium transition-colors sm:inline-flex ${
                 recruiterMode
                   ? "border-[var(--accent-teal)] bg-[var(--accent-teal)] text-white"
                   : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]"
@@ -125,7 +126,7 @@ export default function HomePage() {
             <button
               type="button"
               onClick={() => setLang((l) => (l === "fr" ? "en" : "fr"))}
-              className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)]"
+              className="h-9 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-[13px] font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)]"
               aria-label="Toggle language"
             >
               {lang.toUpperCase()}
@@ -134,19 +135,19 @@ export default function HomePage() {
             <button
               type="button"
               onClick={() => setTheme((t) => (t === "light" ? "dark" : "light"))}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)]"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)]"
               aria-label={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
             >
-              {theme === "light" ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
+              {theme === "light" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
             </button>
 
             <button
               type="button"
               onClick={() => setPaletteOpen(true)}
-              className="hidden items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-muted)] transition-colors hover:border-[var(--border-strong)] md:inline-flex"
+              className="hidden h-9 items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--text-muted)] transition-colors hover:border-[var(--border-strong)] md:inline-flex"
               aria-label="Open command palette"
             >
-              <Search className="h-3 w-3" />
+              <Search className="h-3.5 w-3.5" />
               <span className="font-mono-tech">⌘K</span>
             </button>
           </div>
@@ -164,34 +165,42 @@ export default function HomePage() {
         </div>
       )}
 
-      <main className="pb-24">
-        {/* Reference A Asymmetric Hero */}
+      <main className="pb-16">
+        {/* Reference A Asymmetric Hero — 92% width, tight vertical framing so Projets sits above fold */}
         <section
           id="home"
-          className="mx-auto max-w-6xl px-5 pt-7 pb-6 sm:px-8 lg:pt-9 lg:pb-8"
+          className="page-shell pt-2 pb-2 lg:pt-3 lg:pb-3"
         >
-          <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-12">
-            <div className="min-w-0 space-y-5 lg:col-span-6">
-              <h1 className="font-editorial text-5xl leading-[0.98] font-bold tracking-tight text-[var(--text)] sm:text-6xl lg:text-[4.5rem]">
+          <div className="grid grid-cols-1 items-center gap-4 lg:grid-cols-12">
+            <div className="min-w-0 space-y-4 lg:col-span-5">
+              <h1 className="font-editorial text-5xl leading-[0.94] font-extrabold tracking-tight text-[var(--text)] sm:text-6xl lg:text-[5.25rem]">
                 Ronan Tayou
               </h1>
 
-              <p className="font-editorial text-2xl leading-[1.2] font-medium text-[var(--text-secondary)] sm:text-3xl">
-                {lang === "fr"
-                  ? "Explorer l'intelligence par l'ingénierie interactive."
-                  : "Exploring intelligence through interactive engineering."}
+              <p className="font-editorial text-[1.75rem] leading-[1.15] font-semibold text-[var(--text-secondary)] sm:text-[2.1rem] lg:text-[2.38rem]">
+                {lang === "fr" ? (
+                  <>
+                    Explorer l&apos;intelligence
+                    <br className="hidden sm:inline" /> par l&apos;ingénierie interactive.
+                  </>
+                ) : (
+                  <>
+                    Exploring intelligence
+                    <br className="hidden sm:inline" /> through interactive engineering.
+                  </>
+                )}
               </p>
 
-              <p className="text-base font-normal text-[var(--text-muted)]">
+              <p className="text-[15.5px] font-normal text-[var(--text-muted)] sm:text-[17px]">
                 {lang === "fr"
                   ? "IA, Data Science & Finance Quantitative · ECE Paris"
                   : "AI, Data Science & Quantitative Finance · ECE Paris"}
               </p>
 
-              <div className="flex flex-wrap items-center gap-3.5 pt-1">
+              <div className="flex flex-wrap items-center gap-4 pt-1">
                 <a
                   href="#projects"
-                  className="inline-flex items-center gap-2 rounded-lg bg-[var(--accent-indigo)] px-5 py-3 text-sm font-medium text-white shadow-sm transition-colors hover:bg-[var(--accent-indigo-hover)]"
+                  className="inline-flex h-12 items-center gap-2.5 rounded-lg bg-[var(--accent-indigo)] px-7 text-[15px] font-semibold text-white shadow-sm transition-colors hover:bg-[var(--accent-indigo-hover)]"
                 >
                   <span>{lang === "fr" ? "Explorer les projets" : "Explore projects"}</span>
                   <ArrowRight className="h-4 w-4" />
@@ -199,7 +208,7 @@ export default function HomePage() {
 
                 <a
                   href="#lab"
-                  className="inline-flex items-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-5 py-3 text-sm font-medium text-[var(--text)] transition-colors hover:border-[var(--accent-indigo)]"
+                  className="inline-flex h-12 items-center gap-2.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-7 text-[15px] font-semibold text-[var(--text)] transition-colors hover:border-[var(--accent-indigo)]"
                 >
                   <FlaskConical className="h-4 w-4 text-[var(--accent-teal)]" />
                   <span>{lang === "fr" ? "Ouvrir le labo" : "Open the lab"}</span>
@@ -207,7 +216,7 @@ export default function HomePage() {
               </div>
             </div>
 
-            <div className="min-w-0 lg:col-span-6">
+            <div className="min-w-0 lg:col-span-7">
               <RTParticleStage
                 theme={theme}
                 lang={lang}
@@ -218,7 +227,7 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="mt-4">
+          <div className="mt-2">
             <RTParticleMorphBar shape={heroShape} onSelect={setHeroShape} lang={lang} />
           </div>
         </section>
@@ -230,74 +239,84 @@ export default function HomePage() {
 
         {/* Aether Quant AI Flagship Case Study */}
         <ScrollReveal>
-          <div id="aether" className="mx-auto max-w-6xl px-5 sm:px-8">
+          <div id="aether" className="page-shell">
             <AetherCaseStudy lang={lang} />
           </div>
         </ScrollReveal>
 
         {/* Interactive Scientific Lab */}
         <ScrollReveal>
-          <div id="lab" className="mx-auto max-w-6xl px-5 sm:px-8">
+          <div id="lab" className="page-shell">
             <InteractiveLab lang={lang} />
           </div>
         </ScrollReveal>
 
         {/* Le Dôme Empirical Econometrics Story */}
         <ScrollReveal>
-          <div className="mx-auto max-w-6xl px-5 sm:px-8">
+          <div className="page-shell">
             <LeDomeDataStory lang={lang} />
           </div>
         </ScrollReveal>
 
-        {/* Multimodal Vision Section (Wave 2 will upgrade to Reference B) */}
+        {/* Multimodal Vision Section — Reference B */}
         <ScrollReveal>
-          <div id="vision" className="mx-auto max-w-6xl px-5 sm:px-8">
-            <MultimodalVisionStudy lang={lang} />
+          <div id="vision" className="page-shell">
+            <MultimodalVisionStudy lang={lang} theme={theme} />
           </div>
         </ScrollReveal>
 
-        {/* Esoptron Section (Wave 2 will upgrade to Reference C) */}
+        {/* Esoptron Section — Reference C */}
         <ScrollReveal>
-          <div id="esoptron" className="mx-auto max-w-6xl px-5 sm:px-8">
+          <div id="esoptron" className="page-shell">
             <div id="ask-ronan">
-              <AskRonanPanel lang={lang} />
+              <AskRonanPanel lang={lang} theme={theme} />
             </div>
           </div>
         </ScrollReveal>
 
         {/* Reference C À PROPOS & PARCOURS */}
         <ScrollReveal>
-          <section id="about" className="mx-auto max-w-6xl px-5 pt-20 sm:px-8">
-            <div className="hairline-t pt-12">
-              <div className="grid items-center gap-8 lg:grid-cols-12">
-                <div className="space-y-4 lg:col-span-9">
+          <section id="about" className="page-shell relative pt-4">
+            <div className="hairline-t relative overflow-hidden pt-5 pb-3">
+              <ParticleWave
+                theme={theme}
+                className="absolute inset-y-0 right-0 h-full w-full lg:w-3/4"
+                strands={14}
+                centerY={0.55}
+                amplitude={0.34}
+                fadeStart={0.18}
+                intensity={0.95}
+              />
+
+              <div className="relative grid items-center gap-6 lg:grid-cols-12">
+                <div className="space-y-3 lg:col-span-9">
                   <div className="flex items-center gap-4">
-                    <span className="font-mono-tech text-xs font-medium tracking-[0.2em] text-[var(--text-muted)] uppercase">
+                    <span className="font-mono-tech text-xs font-medium tracking-[0.22em] text-[var(--text-muted)] uppercase">
                       {lang === "fr" ? "À propos & parcours" : "About & Background"}
                     </span>
-                    <span className="h-[2px] w-12 bg-[var(--accent-cyan)]" aria-hidden="true" />
+                    <span className="h-[2px] w-14 bg-[var(--accent-cyan)]" aria-hidden="true" />
                   </div>
 
-                  <h2 className="font-editorial text-3xl font-bold tracking-tight text-[var(--text)] sm:text-4xl">
+                  <h2 className="font-editorial text-3xl font-bold tracking-tight text-[var(--text)] sm:text-[2.4rem]">
                     {lang === "fr"
                       ? "Rigueur quantitative & curiosité technique"
                       : "Quantitative rigor & technical curiosity"}
                   </h2>
 
-                  <div className="flex items-start gap-3 text-base text-[var(--text-secondary)]">
+                  <div className="flex items-start gap-3 text-[16px] text-[var(--text-secondary)]">
                     <Landmark className="mt-1 h-4 w-4 shrink-0 text-[var(--accent-teal)]" />
                     <p>
                       <strong className="font-semibold text-[var(--text)]">ECE Paris</strong> —{" "}
                       {lang === "fr"
-                        ? "Bachelor Data & IA · En recherche de stage à partir du 5 avril 2027 en Intelligence Artificielle, Data Science et Finance Quantitative."
-                        : "Bachelor Data & AI · Seeking an internship starting April 5, 2027 in Artificial Intelligence, Data Science & Quantitative Finance."}
+                        ? "Bachelor Data & IA · Stage recherché dès le 5 avril 2027 (IA, Data Science & Finance Quantitative)."
+                        : "Bachelor Data & AI · Seeking an internship from April 5, 2027 (AI, Data Science & Quantitative Finance)."}
                     </p>
                   </div>
                 </div>
 
                 <div className="flex items-center justify-center gap-8 lg:col-span-3 lg:justify-end">
-                  <span className="hidden h-20 w-px bg-[var(--border-strong)] lg:block" aria-hidden="true" />
-                  <RTMonogram variant="orbital" size={180} />
+                  <span className="hidden h-24 w-px bg-[var(--border-strong)] lg:block" aria-hidden="true" />
+                  <RTMonogram variant="orbital" size={196} />
                 </div>
               </div>
             </div>
@@ -305,40 +324,40 @@ export default function HomePage() {
         </ScrollReveal>
 
         {/* Reference C Compact Contact Strip */}
-        <section id="contact" className="mx-auto max-w-6xl px-5 pt-12 sm:px-8">
-          <div className="hairline-t flex flex-wrap items-center justify-between gap-4 pt-8">
+        <section id="contact" className="page-shell pt-2">
+          <div className="hairline-t flex flex-wrap items-center justify-between gap-4 pt-4">
             <div className="flex flex-wrap items-center gap-4">
-              <span className="font-editorial text-xl font-bold text-[var(--text)]">
+              <span className="font-editorial text-[1.45rem] font-bold text-[var(--text)]">
                 {lang === "fr" ? "Échanger sur un stage" : "Discuss an internship"}
               </span>
               <span className="hidden h-5 w-px bg-[var(--border-strong)] sm:inline-block" aria-hidden="true" />
-              <div className="flex flex-wrap items-center gap-2.5">
+              <div className="flex flex-wrap items-center gap-3">
                 <a
                   href="https://www.linkedin.com/in/ronan-tayou-3a7915335/"
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--accent-indigo)]"
+                  className="inline-flex h-10 items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 text-[13.5px] font-medium text-[var(--text)] transition-colors hover:border-[var(--accent-indigo)]"
                 >
+                  <Linkedin className="h-4 w-4 text-[var(--accent-indigo)]" />
                   <span>LinkedIn</span>
-                  <ExternalLink className="h-3 w-3 opacity-70" />
                 </a>
                 <a
                   href="https://github.com/sariel398"
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--accent-indigo)]"
+                  className="inline-flex h-10 items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 text-[13.5px] font-medium text-[var(--text)] transition-colors hover:border-[var(--accent-indigo)]"
                 >
+                  <Github className="h-4 w-4 text-[var(--text)]" />
                   <span>GitHub</span>
-                  <ExternalLink className="h-3 w-3 opacity-70" />
                 </a>
                 <a
                   href="https://github.com/sariel398/aether-quant-ai-showcase"
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-2 rounded-lg border border-[var(--accent-cyan)]/50 bg-[var(--surface)] px-3.5 py-2 text-xs font-medium text-[var(--accent-teal)] transition-colors hover:border-[var(--accent-teal)]"
+                  className="inline-flex h-10 items-center gap-2 rounded-lg border border-[var(--accent-cyan)]/60 bg-[var(--surface)] px-4 text-[13.5px] font-medium text-[var(--accent-teal)] transition-colors hover:border-[var(--accent-teal)]"
                 >
+                  <Sparkles className="h-4 w-4" />
                   <span>Aether Showcase</span>
-                  <ExternalLink className="h-3 w-3 opacity-70" />
                 </a>
               </div>
             </div>

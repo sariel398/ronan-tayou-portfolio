@@ -4,7 +4,7 @@ import "./globals.css";
 
 const playfairDisplay = Playfair_Display({
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
+  weight: ["500", "600", "700", "800"],
   style: ["normal", "italic"],
   variable: "--font-editorial",
   display: "swap",

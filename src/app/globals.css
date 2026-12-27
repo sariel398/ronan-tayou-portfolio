@@ -88,6 +88,16 @@ body {
   border-bottom: 1px solid var(--border);
 }
 
+/* Consistent 92%-width page container matching references A, B, and C */
+.page-shell {
+  width: 100%;
+  max-width: 1560px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: clamp(1rem, 3.8vw, 3.75rem);
+  padding-right: clamp(1rem, 3.8vw, 3.75rem);
+}
+
 /* Feathered readability veil for text and charts over LivingBackground */
 .reading-veil {
   background: radial-gradient(
@@ -96,8 +106,8 @@ body {
     var(--veil-bg) 70%,
     transparent 100%
   );
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
 }
 
 @media (prefers-reduced-motion: reduce) {
