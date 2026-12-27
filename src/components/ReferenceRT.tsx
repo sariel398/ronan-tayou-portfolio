@@ -38,6 +38,7 @@ export default function ReferenceRT({ dark, playing, shape, label }: {
     const sheenContext = sheen.getContext("2d")!;
     let sheenPixels: ImageData;
     let highlights: { pixel: number; phase: number; weight: number }[] = [];
+    let sparkleAnchors: { bx: number; by: number; phase: number }[] = [];
     const orbitMotion = Array.from({ length: 215 }, () => ({ dx: 0, dy: 0, vx: 0, vy: 0 }));
     let tipAreas: { left: number; top: number; width: number; height: number }[] = [];
 
@@ -147,6 +148,16 @@ export default function ReferenceRT({ dark, playing, shape, label }: {
           });
           sheenPixels.data.set([16, 195, 222], pixel);
         }
+      }
+      sparkleAnchors = [];
+      const sparkleStep = Math.max(1, Math.floor(highlights.length / 45));
+      for (let k = 0; k < highlights.length && sparkleAnchors.length < 45; k += sparkleStep) {
+        const pxIdx = highlights[k].pixel / 4;
+        sparkleAnchors.push({
+          bx: pxIdx % base.width,
+          by: Math.floor(pxIdx / base.width),
+          phase: (k * 1.6180339) % (2 * Math.PI),
+        });
       }
       particles = [];
       for (let y = 0; y < base.height; y += tile) {
@@ -284,19 +295,52 @@ export default function ReferenceRT({ dark, playing, shape, label }: {
         }
         sheenContext.putImageData(sheenPixels, 0, 0);
         overlay!.drawImage(sheen, 0, 0, width, height);
+        const drawGlint = (gx: number, gy: number, arm: number, alphaVal: number) => {
+          overlay!.save();
+          overlay!.strokeStyle = dark
+            ? `rgba(224,250,255,${(alphaVal * 0.78).toFixed(3)})`
+            : `rgba(255,255,255,${(alphaVal * 0.92).toFixed(3)})`;
+          overlay!.lineWidth = 0.85;
+          overlay!.beginPath();
+          overlay!.moveTo(gx - arm, gy);
+          overlay!.lineTo(gx + arm, gy);
+          overlay!.moveTo(gx, gy - arm);
+          overlay!.lineTo(gx, gy + arm);
+          overlay!.stroke();
+          overlay!.fillStyle = `rgba(235,252,255,${alphaVal.toFixed(3)})`;
+          overlay!.beginPath();
+          overlay!.arc(gx, gy, 1.05, 0, 2 * Math.PI);
+          overlay!.fill();
+          overlay!.restore();
+        };
+        const cycleRad = time * (2 * Math.PI / 18);
+        for (const a of sparkleAnchors) {
+          const glint = Math.pow(0.5 + 0.5 * Math.sin(cycleRad * 4 + a.phase), 14);
+          if (glint > 0.25) {
+            drawGlint(a.bx * sx, a.by * sy, (2.2 + glint * 2.4) * orbitScale, glint * 0.85);
+          }
+        }
         let orbitIndex = 0;
         flux(time, (x, y, radius, red, green, blue, alpha) => {
-          const p = orbitMotion[orbitIndex++];
+          const idx = orbitIndex++;
+          const p = orbitMotion[idx];
           if (x < 676 || x > 1667 || y < 63 || y > 506 || alpha < 0.01) return;
           const cx = (x - 624) * width / 1048;
           const cy = (y - 54) * height / 462;
           if (playing) spring(p, cx, cy, px, py, dt);
+          const glint = Math.pow(0.5 + 0.5 * Math.sin(cycleRad * 3 + idx * 1.7), 10);
+          const pxPos = cx + p.dx;
+          const pyPos = cy + p.dy;
+          const rScaled = radius * orbitScale * (1 + glint * 0.22);
           overlay!.fillStyle = dark
-            ? `rgba(${Math.round(Math.min(255, red + 90) * 0.82)},${Math.round(Math.min(255, green + 74) * 0.82)},${Math.round(Math.min(255, blue + 65) * 0.82)},${alpha})`
-            : `rgba(${red},${green},${blue},${alpha})`;
+            ? `rgba(${Math.round(Math.min(255, red + 90 + glint * 35) * 0.84)},${Math.round(Math.min(255, green + 74 + glint * 35) * 0.84)},${Math.round(Math.min(255, blue + 65 + glint * 25) * 0.84)},${Math.min(1, alpha * (1.06 + glint * 0.25)).toFixed(3)})`
+            : `rgba(${Math.min(255, Math.round(red + glint * 55))},${Math.min(255, Math.round(green + glint * 65))},${Math.min(255, Math.round(blue + glint * 40))},${Math.min(1, alpha * (1.08 + glint * 0.28)).toFixed(3)})`;
           overlay!.beginPath();
-          overlay!.arc(cx + p.dx, cy + p.dy, radius * orbitScale, 0, 2 * Math.PI);
+          overlay!.arc(pxPos, pyPos, rScaled, 0, 2 * Math.PI);
           overlay!.fill();
+          if (glint > 0.38) {
+            drawGlint(pxPos, pyPos, (2.0 + glint * 2.5) * orbitScale, glint * alpha * 0.9);
+          }
         });
         for (const area of tipAreas) {
           const { left, top, width: tipWidth, height: tipHeight } = area;
