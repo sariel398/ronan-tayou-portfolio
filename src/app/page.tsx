@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { ArrowRight, Briefcase, FlaskConical, Github, Landmark, Linkedin, Moon, Pause, Play, Search, Sparkles, Sun } from "lucide-react";
+import { ArrowRight, Briefcase, ChevronDown, FlaskConical, Github, Landmark, Linkedin, Menu, Moon, Pause, Play, Search, Sparkles, Sun } from "lucide-react";
+import Image from "next/image";
+import { assetPath } from "@/lib/assetPath";
 import AetherCaseStudy from "@/components/AetherCaseStudy";
 import AskRonanPanel from "@/components/AskRonanPanel";
 import CommandPalette from "@/components/CommandPalette";
@@ -15,6 +17,13 @@ import { RTMonogram } from "@/components/RTMonogram";
 import { RTParticleMorphBar, RTParticleStage, type StageShape } from "@/components/RTParticleStage";
 import ScrollReveal from "@/components/ScrollReveal";
 
+function closeMenuOnEscape(event: React.KeyboardEvent<HTMLDetailsElement>) {
+  if (event.key === "Escape" && event.currentTarget.open) {
+    event.currentTarget.open = false;
+    event.currentTarget.querySelector("summary")?.focus();
+  }
+}
+
 export default function HomePage() {
   const [lang, setLang] = useState<"fr" | "en">("fr");
   const [theme, setTheme] = useState<"light" | "dark">("light");
@@ -23,6 +32,11 @@ export default function HomePage() {
   const [activeSection, setActiveSection] = useState("home");
   const [heroShape, setHeroShape] = useState<StageShape>("rt");
   const [motionEnabled, setMotionEnabled] = useState(true);
+  const french = lang === "fr";
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
@@ -102,82 +116,66 @@ export default function HomePage() {
     <div className="relative min-h-screen text-[var(--text)]">
       <LivingBackground theme={theme} activeSection={activeSection} motionEnabled={motionEnabled} />
 
-      {/* Reference A Header */}
-      <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--bg)]/88 backdrop-blur-md">
-        <div className="page-shell flex items-center justify-between gap-4 py-3.5">
-          <a href="#home" className="flex items-center gap-3.5">
-            <RTMonogram size={34} variant="header" />
-            <span className="h-5 w-px bg-[var(--border-strong)]" aria-hidden="true" />
-            <span className="font-mono-tech text-[12px] font-medium tracking-[0.22em] text-[var(--text-muted)] uppercase">
-              Exploring Intelligence
-            </span>
+      <header className="portfolio-header">
+        <div className="portfolio-header-inner">
+          <a href="#home" className="portfolio-brand">
+            <span className="portfolio-brand-mark">RT</span>
+            <span className="portfolio-brand-name">Exploring Intelligence</span>
           </a>
-
-          <nav aria-label="Primary navigation" className="hidden items-center gap-7 lg:flex">
+          <nav aria-label={french ? "Navigation principale" : "Main navigation"} className="portfolio-nav">
             {navItems.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                className="text-[14.5px] font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--accent-indigo)]"
-              >
-                {item.label}
-              </a>
+              <a key={item.href} href={item.href}>{item.label}</a>
             ))}
           </nav>
-
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => setRecruiterMode((v) => !v)}
-              aria-pressed={recruiterMode}
-              className={`hidden h-9 items-center gap-2 rounded-lg border px-3.5 text-[13px] font-medium transition-colors sm:inline-flex ${
-                recruiterMode
-                  ? "border-[var(--accent-teal)] bg-[var(--accent-teal)] text-white"
-                  : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]"
-              }`}
-            >
-              <Briefcase className="h-3.5 w-3.5" />
-              <span>{lang === "fr" ? "Mode recruteur" : "Recruiter mode"}</span>
+          <div className="portfolio-header-tools">
+            <button type="button" className="portfolio-recruiter" onClick={() => setRecruiterMode((v) => !v)} aria-pressed={recruiterMode}>
+              <Briefcase aria-hidden="true" size={18} />
+              {french ? "Mode recruteur" : "Recruiter mode"}
             </button>
-
-            <button
-              type="button"
-              onClick={() => setLang((l) => (l === "fr" ? "en" : "fr"))}
-              className="h-9 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-[13px] font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)]"
-              aria-label="Toggle language"
-            >
-              {lang.toUpperCase()}
-            </button>
-
-            <button
-              type="button"
-              onClick={toggleMotion}
-              aria-pressed={!motionEnabled}
-              aria-label={motionEnabled ? (lang === "fr" ? "Suspendre les animations" : "Pause animations") : (lang === "fr" ? "Lire les animations" : "Play animations")}
-              title={motionEnabled ? (lang === "fr" ? "Suspendre les animations" : "Pause animations") : (lang === "fr" ? "Lire les animations" : "Play animations")}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)]"
-            >
-              {motionEnabled ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setTheme((t) => (t === "light" ? "dark" : "light"))}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)]"
-              aria-label={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
-            >
-              {theme === "light" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setPaletteOpen(true)}
-              className="hidden h-9 items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--text-muted)] transition-colors hover:border-[var(--border-strong)] md:inline-flex"
-              aria-label="Open command palette"
-            >
-              <Search className="h-3.5 w-3.5" />
-              <span className="font-mono-tech">⌘K</span>
-            </button>
+            <details name="preferences-navigation" className="portfolio-menu" onKeyDown={closeMenuOnEscape}>
+              <summary aria-label={french ? "Langue et préférences" : "Language and preferences"}>
+                <span>{lang.toUpperCase()}</span>
+                <ChevronDown aria-hidden="true" className="portfolio-menu-chevron" />
+              </summary>
+              <div className="portfolio-menu-panel">
+                <button type="button" onClick={() => setLang(french ? "en" : "fr")}>
+                  {french ? "English" : "Français"}
+                </button>
+                <button type="button" onClick={() => setTheme(theme === "light" ? "dark" : "light")}>
+                  {theme === "light" ? <Moon size={16} aria-hidden="true" /> : <Sun size={16} aria-hidden="true" />}
+                  {theme === "light" ? (french ? "Thème sombre" : "Dark theme") : (french ? "Thème clair" : "Light theme")}
+                </button>
+                <button type="button" onClick={toggleMotion}>
+                  {motionEnabled ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
+                  {motionEnabled ? (french ? "Suspendre les animations" : "Pause animations") : (french ? "Lire les animations" : "Play animations")}
+                </button>
+                <button type="button" onClick={(event) => {
+                  event.currentTarget.closest("details")!.open = false;
+                  setPaletteOpen(true);
+                }}>
+                  <Search size={16} aria-hidden="true" />
+                  {french ? "Recherche rapide" : "Quick search"}
+                </button>
+              </div>
+            </details>
+            <details name="preferences-navigation" className="portfolio-menu portfolio-mobile-nav" onKeyDown={closeMenuOnEscape}>
+              <summary aria-label={french ? "Menu de navigation" : "Navigation menu"}>
+                <Menu size={23} aria-hidden="true" />
+              </summary>
+              <div className="portfolio-menu-panel">
+                <nav aria-label={french ? "Navigation principale" : "Main navigation"}>
+                  {navItems.map((item) => (
+                    <a key={item.href} href={item.href} onClick={(event) => {
+                      event.currentTarget.closest("details")!.open = false;
+                    }}>{item.label}</a>
+                  ))}
+                </nav>
+                <button type="button" onClick={() => setRecruiterMode((v) => !v)} aria-pressed={recruiterMode}>
+                  <Briefcase size={16} aria-hidden="true" />
+                  {french ? "Mode recruteur" : "Recruiter mode"}
+                </button>
+              </div>
+            </details>
           </div>
         </div>
       </header>
@@ -194,77 +192,72 @@ export default function HomePage() {
       )}
 
       <main className="relative z-10 pb-16">
-        {/* Reference A Asymmetric Hero — 92% width, tight vertical framing so Projets sits above fold */}
-        <section
-          id="home"
-          className="page-shell pt-2 pb-2 lg:pt-3 lg:pb-3"
-        >
-          <div className="grid grid-cols-1 items-center gap-4 lg:grid-cols-12">
-            <div className="reading-veil min-w-0 space-y-4 rounded-3xl px-4 py-3 lg:col-span-5">
-              <h1 className="font-editorial text-5xl leading-[0.94] font-extrabold tracking-tight text-[var(--text)] sm:text-6xl lg:text-[5.25rem]">
-                Ronan Tayou
-              </h1>
-
-              <p className="font-editorial text-[1.75rem] leading-[1.15] font-semibold text-[var(--text-secondary)] sm:text-[2.1rem] lg:text-[2.38rem]">
-                {lang === "fr" ? (
-                  <>
-                    Explorer l&apos;intelligence
-                    <br className="hidden sm:inline" /> par l&apos;ingénierie interactive.
-                  </>
+        <div className="portfolio-intro">
+          <section id="home" className="portfolio-shell">
+            <div className="portfolio-hero">
+              <div className="portfolio-hero-copy">
+                <h1 className="font-editorial">Ronan Tayou</h1>
+                <p className="portfolio-hero-signature font-editorial">
+                  {french ? (
+                    <>Explorer l’intelligence<br />par l’ingénierie interactive.</>
+                  ) : (
+                    <>Exploring intelligence<br />through interactive engineering.</>
+                  )}
+                </p>
+                <p className="portfolio-hero-profile">
+                  {french
+                    ? "IA, Data Science & Finance Quantitative · ECE Paris"
+                    : "AI, Data Science & Quantitative Finance · ECE Paris"}
+                </p>
+                <div className="portfolio-hero-actions">
+                  <a href="#projects">
+                    {french ? "Explorer les projets" : "Explore projects"}
+                    <ArrowRight aria-hidden="true" />
+                  </a>
+                  <a href="#lab">
+                    <FlaskConical aria-hidden="true" />
+                    {french ? "Ouvrir le labo" : "Open the lab"}
+                  </a>
+                </div>
+              </div>
+              <div
+                className="portfolio-hero-scene"
+                id="home-particle-scene"
+                role="tabpanel"
+                aria-labelledby={"home-particle-scene-" + heroShape}
+              >
+                {heroShape === "rt" && theme === "light" ? (
+                  // Use the supplied RT illustration to calibrate the fixed composition.
+                  <picture className="portfolio-rt-reference">
+                    <source media="(min-width: 1051px)" srcSet={assetPath("/media/v2/accueil-rt-desktop.webp")} />
+                    <source media="(max-width: 600px)" srcSet={assetPath("/media/v2/accueil-rt-mobile.webp")} />
+                    <Image
+                      src={assetPath("/media/v2/accueil-rt.webp")}
+                      alt={french ? "Monogramme RT en particules bleues et turquoise" : "RT monogram in blue and turquoise particles"}
+                      width={1860}
+                      height={845}
+                      loading="eager"
+                      unoptimized
+                    />
+                  </picture>
                 ) : (
-                  <>
-                    Exploring intelligence
-                    <br className="hidden sm:inline" /> through interactive engineering.
-                  </>
+                  <RTParticleStage
+                    theme={theme}
+                    lang={lang}
+                    shape={heroShape}
+                    onShapeChange={setHeroShape}
+                    hideBar
+                    motionEnabled={motionEnabled}
+                  />
                 )}
-              </p>
-
-              <p className="text-[15.5px] font-normal text-[var(--text-muted)] sm:text-[17px]">
-                {lang === "fr"
-                  ? "IA, Data Science & Finance Quantitative · ECE Paris"
-                  : "AI, Data Science & Quantitative Finance · ECE Paris"}
-              </p>
-
-              <div className="flex flex-wrap items-center gap-4 pt-1">
-                <a
-                  href="#projects"
-                  className="inline-flex h-12 items-center gap-2.5 rounded-lg bg-[var(--accent-indigo)] px-7 text-[15px] font-semibold text-white shadow-sm transition-colors hover:bg-[var(--accent-indigo-hover)]"
-                >
-                  <span>{lang === "fr" ? "Explorer les projets" : "Explore projects"}</span>
-                  <ArrowRight className="h-4 w-4" />
-                </a>
-
-                <a
-                  href="#lab"
-                  className="inline-flex h-12 items-center gap-2.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-7 text-[15px] font-semibold text-[var(--text)] transition-colors hover:border-[var(--accent-indigo)]"
-                >
-                  <FlaskConical className="h-4 w-4 text-[var(--accent-teal)]" />
-                  <span>{lang === "fr" ? "Ouvrir le labo" : "Open the lab"}</span>
-                </a>
               </div>
             </div>
-
-            <div className="min-w-0 lg:col-span-7">
-              <RTParticleStage
-                theme={theme}
-                lang={lang}
-                shape={heroShape}
-                onShapeChange={setHeroShape}
-                hideBar
-                motionEnabled={motionEnabled}
-              />
+            <div className="portfolio-shapes">
+              <RTParticleMorphBar shape={heroShape} onSelect={setHeroShape} lang={lang} panelId="home-particle-scene" />
             </div>
-          </div>
-
-          <div className="mt-2">
-            <RTParticleMorphBar shape={heroShape} onSelect={setHeroShape} lang={lang} />
-          </div>
-        </section>
-
-        {/* Reference A Illustrated Projects */}
-        <ScrollReveal>
+          </section>
           <ProjectUniverse lang={lang} recruiterMode={recruiterMode} />
-        </ScrollReveal>
+        </div>
 
         {/* Aether Quant AI Flagship Case Study */}
         <ScrollReveal>

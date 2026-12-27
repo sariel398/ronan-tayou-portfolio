@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Image from "next/image";
 import { ArrowRight } from "lucide-react";
 import { PROJECTS } from "@/data/projects";
 import { assetPath } from "@/lib/assetPath";
@@ -17,16 +18,19 @@ const FLAGSHIP_CONFIG = [
     titleEn: "Aether Quant AI",
     subtitleFr: "Recherche quantitative et modélisation des marchés",
     subtitleEn: "Quantitative research & market modeling",
-    image: "/media/v2/card_aether.png",
+    image: "/media/v2/accueil-aether.webp",
+    mobileImage: "/media/v2/accueil-aether-mobile.webp",
+    imageWidth: 502,
     href: "#aether",
   },
   {
     id: "multimodal-vision-depth",
     titleFr: "Vision multimodale",
     titleEn: "Multimodal Vision",
-    subtitleFr: "IA multimodale, expressions faciales & profondeur",
-    subtitleEn: "Multimodal AI, facial expressions & depth",
-    image: "/media/v2/card_vision.png",
+    subtitleFr: "IA multimodale et interaction intelligente",
+    subtitleEn: "Multimodal AI and intelligent interaction",
+    image: "/media/v2/accueil-vision.webp",
+    imageWidth: 488,
     href: "#vision",
   },
   {
@@ -35,7 +39,8 @@ const FLAGSHIP_CONFIG = [
     titleEn: "Le Dôme",
     subtitleFr: "Analyse de données et prédiction de la demande",
     subtitleEn: "Data analytics & demand forecasting",
-    image: "/media/v2/card_ledome.png",
+    image: "/media/v2/accueil-ledome.webp",
+    imageWidth: 499,
     href: "#case-dome",
   },
 ];
@@ -46,12 +51,12 @@ export function ProjectUniverse({ lang, recruiterMode = false }: ProjectUniverse
   const complementary = PROJECTS.filter((p) => COMPLEMENTARY_IDS.includes(p.id));
 
   return (
-    <section id="projects" className="page-shell pt-2 pb-8">
-      <div className="mb-4 flex items-center gap-4">
-        <h2 className="font-editorial text-[2.2rem] leading-none font-bold tracking-tight text-[var(--text)] sm:text-[2.65rem]">
+    <section id="projects" className="portfolio-shell portfolio-projects">
+      <div className="portfolio-projects-heading">
+        <h2 className="font-editorial">
           {lang === "fr" ? "Projets" : "Projects"}
         </h2>
-        <div className="h-[2px] w-20 bg-[var(--accent-cyan)]" aria-hidden="true" />
+        <div className="portfolio-projects-rule" aria-hidden="true" />
         {recruiterMode && (
           <span className="ml-auto rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 py-1 text-xs font-medium text-[var(--accent-teal)]">
             {lang === "fr" ? "Sélection vérifiée · 3 projets phares" : "Verified selection · 3 flagships"}
@@ -60,7 +65,7 @@ export function ProjectUniverse({ lang, recruiterMode = false }: ProjectUniverse
       </div>
 
       {/* 3 Reference A illustrated flagship cards */}
-      <div className="grid gap-6 md:grid-cols-3">
+      <div className="portfolio-project-grid">
         {FLAGSHIP_CONFIG.map((card) => {
           const title = lang === "fr" ? card.titleFr : card.titleEn;
           const subtitle = lang === "fr" ? card.subtitleFr : card.subtitleEn;
@@ -69,29 +74,34 @@ export function ProjectUniverse({ lang, recruiterMode = false }: ProjectUniverse
             <a
               key={card.id}
               href={card.href}
-              className="group block overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-soft)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--accent-cyan)]"
+              className="portfolio-project group"
             >
-              <div className="relative aspect-[2.8/1] w-full overflow-hidden bg-[#071026]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+              <picture className="portfolio-project-art">
+                {card.mobileImage && (
+                  <source media="(max-width: 600px)" srcSet={assetPath(card.mobileImage)} />
+                )}
+                <Image
                   src={assetPath(card.image)}
-                  alt={title}
+                  width={card.imageWidth}
+                  height={175}
+                  alt=""
                   loading="eager"
+                  unoptimized
                   className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                 />
-              </div>
-              <div className="flex items-center justify-between gap-3 px-4 py-3">
+              </picture>
+              <div className="portfolio-project-caption">
                 <div className="min-w-0">
-                  <h3 className="font-editorial text-[1.45rem] leading-tight font-bold text-[var(--text)]">
+                  <h3 className="font-editorial">
                     {title}
                   </h3>
-                  <p className="mt-1 truncate text-[13.5px] text-[var(--text-muted)]">
+                  <p className="portfolio-project-description">
                     {subtitle}
                   </p>
                 </div>
                 <ArrowRight
                   aria-hidden="true"
-                  className="h-5 w-5 shrink-0 text-[var(--accent-teal)] transition-transform duration-200 group-hover:translate-x-1"
+                  className="portfolio-project-arrow"
                 />
               </div>
             </a>
@@ -100,7 +110,7 @@ export function ProjectUniverse({ lang, recruiterMode = false }: ProjectUniverse
       </div>
 
       {/* Compact complementary collaborative strip */}
-      <div className="mt-6 grid gap-4 sm:grid-cols-3">
+      <div className="mt-12 grid gap-4 sm:grid-cols-3">
         {complementary.map((proj) => (
           <div
             key={proj.id}

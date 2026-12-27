@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { BarChart3, Grid3x3, Network, Orbit, Share2, Sparkles } from "lucide-react";
 import * as THREE from "three";
 
 export type StageShape =
@@ -25,50 +24,130 @@ interface ShapeOption {
   id: StageShape;
   labelFr: string;
   labelEn: string;
-  Icon: React.ComponentType<{ className?: string }>;
 }
 
 export const SHAPE_OPTIONS: ShapeOption[] = [
-  { id: "rt", labelFr: "Monogramme RT", labelEn: "RT Monogram", Icon: Share2 },
-  { id: "cloud", labelFr: "Nuage de points", labelEn: "Point Cloud", Icon: Sparkles },
-  { id: "neural", labelFr: "Réseau neuronal", labelEn: "Neural Network", Icon: Network },
-  { id: "surface", labelFr: "Surface mathématique", labelEn: "Math Surface", Icon: Grid3x3 },
-  { id: "financial", labelFr: "Surface financière", labelEn: "Financial Surface", Icon: BarChart3 },
-  { id: "constellation", labelFr: "Constellation", labelEn: "Constellation", Icon: Orbit },
+  { id: "rt", labelFr: "Monogramme RT", labelEn: "RT Monogram" },
+  { id: "cloud", labelFr: "Nuage de points", labelEn: "Point Cloud" },
+  { id: "neural", labelFr: "Réseau neuronal", labelEn: "Neural Network" },
+  { id: "surface", labelFr: "Surface mathématique", labelEn: "Math Surface" },
+  { id: "financial", labelFr: "Surface financière", labelEn: "Financial Surface" },
+  { id: "constellation", labelFr: "Constellation", labelEn: "Constellation" },
 ];
+
+function ShapeIcon({ id, active }: { id: StageShape; active: boolean }) {
+  const stroke = active ? "currentColor" : "var(--shape-ink)";
+  const accent = active ? "currentColor" : "var(--shape-accent)";
+  switch (id) {
+    case "rt":
+      return (
+        <svg className="portfolio-shape-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 5L5.5 18M12 5L18.5 18" stroke={stroke} strokeWidth="1.5" />
+          <circle cx="12" cy="5" r="2.2" fill={stroke} />
+          <circle cx="5.5" cy="18" r="2.2" fill={stroke} />
+          <circle cx="18.5" cy="18" r="2.2" fill={stroke} />
+        </svg>
+      );
+    case "cloud":
+      return (
+        <svg className="portfolio-shape-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="7" cy="9" r="1.6" fill={stroke} />
+          <circle cx="12" cy="6.5" r="1.3" fill={accent} />
+          <circle cx="16.5" cy="9.5" r="1.8" fill={stroke} />
+          <circle cx="10.5" cy="12.5" r="2" fill={stroke} />
+          <circle cx="15" cy="14.5" r="1.4" fill={accent} />
+          <circle cx="7.5" cy="16.5" r="1.4" fill={stroke} />
+          <circle cx="12.5" cy="18" r="1.2" fill={stroke} />
+          <circle cx="18.5" cy="13.5" r="1.1" fill={accent} />
+        </svg>
+      );
+    case "neural":
+      return (
+        <svg className="portfolio-shape-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M3 19L10 11L19 4M10 11L21 18" stroke={stroke} strokeWidth="1.35" />
+          <circle cx="3" cy="19" r="2" fill={stroke} />
+          <circle cx="10" cy="11" r="1.7" fill={accent} />
+          <circle cx="12" cy="17" r="1.7" fill={stroke} />
+          <circle cx="19" cy="4" r="1.7" fill={stroke} />
+          <circle cx="21" cy="18" r="1.7" fill={accent} />
+        </svg>
+      );
+    case "surface":
+      return (
+        <svg className="portfolio-shape-icon portfolio-shape-icon-surface" viewBox="0 0 42 27" fill="none" aria-hidden="true">
+          <path
+            d="M1 22Q12 11 21 3Q30 9 41 22Q29 23 21 27Q10 22 1 22ZM7 23Q14 13 25 6M13 24Q19 15 29 9M18 26Q24 18 34 15M35 23Q28 13 17 6M29 24Q23 15 13 9M24 26Q18 18 7 15M7 16Q21 14 35 16M12 11Q21 10 30 11"
+            stroke={stroke}
+            strokeWidth="1.05"
+            strokeLinejoin="round"
+          />
+        </svg>
+      );
+    case "financial":
+      return (
+        <svg className="portfolio-shape-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M3 22v-6m4 4v-8m4 6V9m4 7V5m4 9V2" stroke={accent} strokeWidth="1" strokeLinecap="round" />
+          <path d="M3 21v-3m4 1v-5m4 2v-5m4 4V8m4 3V4" stroke={accent} strokeWidth="1.9" strokeLinecap="round" />
+        </svg>
+      );
+    case "constellation":
+      return (
+        <svg className="portfolio-shape-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M3 20L11 11L14 19M11 11L21 6" stroke={stroke} strokeWidth="1.4" />
+          <circle cx="3" cy="20" r="1.7" fill={stroke} />
+          <circle cx="11" cy="11" r="2" fill={accent} />
+          <circle cx="14" cy="19" r="1.6" fill={stroke} />
+          <circle cx="21" cy="6" r="1.9" fill={stroke} />
+        </svg>
+      );
+  }
+}
 
 export function RTParticleMorphBar({
   shape,
   onSelect,
   lang,
+  panelId,
 }: {
   shape: StageShape;
   onSelect: (s: StageShape) => void;
   lang: "fr" | "en";
+  panelId?: string;
 }) {
   return (
     <div
       role="tablist"
       aria-label={lang === "fr" ? "Formes du champ de particules" : "Particle field shapes"}
-      className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6"
+      className="portfolio-shape-grid"
     >
-      {SHAPE_OPTIONS.map((opt) => {
+      {SHAPE_OPTIONS.map((opt, index) => {
         const active = shape === opt.id;
-        const Icon = opt.Icon;
         return (
           <button
             key={opt.id}
             type="button"
             role="tab"
             aria-selected={active}
+            aria-controls={panelId}
+            id={panelId ? panelId + "-" + opt.id : undefined}
+            tabIndex={active ? 0 : -1}
+            onKeyDown={(event) => {
+              const last = SHAPE_OPTIONS.length - 1;
+              const nextIndex = {
+                ArrowRight: index === last ? 0 : index + 1,
+                ArrowLeft: index === 0 ? last : index - 1,
+                Home: 0,
+                End: last,
+              }[event.key];
+              if (nextIndex === undefined) return;
+              event.preventDefault();
+              onSelect(SHAPE_OPTIONS[nextIndex].id);
+              event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[nextIndex]?.focus();
+            }}
             onClick={() => onSelect(opt.id)}
-            className={`inline-flex h-11 items-center justify-center gap-2 rounded-lg border px-3.5 text-[13.5px] font-medium whitespace-nowrap transition-all ${
-              active
-                ? "border-[var(--accent-teal)] bg-[var(--accent-teal)] text-white shadow-sm"
-                : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]"
-            }`}
+            className="portfolio-shape-button"
           >
-            <Icon className="h-4 w-4 shrink-0 opacity-85" />
+            <ShapeIcon id={opt.id} active={active} />
             <span>{lang === "fr" ? opt.labelFr : opt.labelEn}</span>
           </button>
         );
@@ -724,7 +803,7 @@ export function RTParticleStage({
         ref={mountRef}
         data-testid="rt-particle-stage"
         aria-label={shapeLabel}
-        className="relative h-[280px] w-full sm:h-[330px] lg:h-[380px]"
+        className="rt-particle-canvas relative h-[280px] w-full sm:h-[330px] lg:h-[380px]"
       >
         {fallback && (
           <div className="flex h-full items-center justify-center">
