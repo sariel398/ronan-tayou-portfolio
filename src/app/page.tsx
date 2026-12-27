@@ -15,6 +15,7 @@ import { ParticleWave } from "@/components/ParticleWave";
 import { ProjectUniverse } from "@/components/ProjectUniverse";
 import { RTMonogram } from "@/components/RTMonogram";
 import { RTParticleMorphBar, RTParticleStage, type StageShape } from "@/components/RTParticleStage";
+import ReferenceRT from "@/components/ReferenceRT";
 import ScrollReveal from "@/components/ScrollReveal";
 
 function closeMenuOnEscape(event: React.KeyboardEvent<HTMLDetailsElement>) {
@@ -226,8 +227,7 @@ export default function HomePage() {
                 role="tabpanel"
                 aria-labelledby={"home-particle-scene-" + heroShape}
               >
-                {heroShape === "rt" && theme === "light" ? (
-                  // Use the supplied RT illustration to calibrate the fixed composition.
+                <div className="portfolio-rt-layer" data-active={heroShape === "rt"} aria-hidden={heroShape !== "rt"}>
                   <picture className="portfolio-rt-reference">
                     <source media="(min-width: 1051px)" srcSet={assetPath("/media/v2/accueil-rt-desktop.webp")} />
                     <source media="(max-width: 600px)" srcSet={assetPath("/media/v2/accueil-rt-mobile.webp")} />
@@ -240,16 +240,19 @@ export default function HomePage() {
                       unoptimized
                     />
                   </picture>
-                ) : (
+                  <ReferenceRT dark={theme === "dark"} playing={motionEnabled} shape={heroShape} label={french ? "Monogramme RT interactif" : "Interactive RT monogram"} />
+                </div>
+                <div className="portfolio-mode-layer" data-active={heroShape !== "rt"} aria-hidden={heroShape === "rt"}>
                   <RTParticleStage
                     theme={theme}
                     lang={lang}
-                    shape={heroShape}
+                    shape={heroShape === "rt" ? "cloud" : heroShape}
                     onShapeChange={setHeroShape}
                     hideBar
                     motionEnabled={motionEnabled}
+                    active={heroShape !== "rt"}
                   />
-                )}
+                </div>
               </div>
             </div>
             <div className="portfolio-shapes">

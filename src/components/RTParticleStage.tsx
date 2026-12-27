@@ -18,6 +18,7 @@ interface RTParticleStageProps {
   onShapeChange?: (shape: StageShape) => void;
   hideBar?: boolean;
   motionEnabled?: boolean;
+  active?: boolean;
 }
 
 interface ShapeOption {
@@ -163,6 +164,8 @@ const PARTICLE_VERT = `
   uniform float uMorphMix; // 1.0 in RT mode, 0.0 in other shapes
   uniform vec2 uPointer;
   uniform float uHoverActive;
+  uniform vec2 uViewport;
+  uniform float uMode;
 
   attribute float aSize;
   attribute float aPhase;
@@ -214,18 +217,29 @@ const PARTICLE_VERT = `
       p.z += cos(aPhase * 6.2831 + uTime * 1.1) * 0.045;
     }
 
-    // Hover local repulsion with smooth falloff
-    if (uHoverActive > 0.01) {
-      vec2 worldPtr = uPointer * vec2(4.2, 2.4);
-      vec2 d = p.xy - worldPtr;
-      float dist = length(d);
-      float push = exp(-dist * 1.15) * 0.42 * uHoverActive;
-      p.xy += normalize(d + vec2(0.0001)) * push;
-      p.z += push * 0.5;
+    if (uMode == 1.0) {
+      float angle = uTime * 0.13;
+      p.xz = mat2(cos(angle), sin(angle), -sin(angle), cos(angle)) * p.xz;
+      p.xyz *= 1.0 + 0.045 * sin(uTime * 0.85 + p.z * 1.4);
+    } else if (uMode == 2.0) {
+      float signal = pow(max(0.0, sin(p.x * 2.2 - uTime * 3.0)), 8.0);
+      vColor = mix(vColor, vec3(0.1, 0.82, 0.98), signal * 0.82);
+    } else if (uMode == 3.0) {
+      p.y += 0.32 * sin(p.x * 1.15 + p.z * 0.5 - uTime * 1.4);
+    } else if (uMode == 4.0) {
+      p.y += 0.23 * cos(p.x * 0.9 - uTime * 1.0) * exp(-0.2 * p.z * p.z);
+    } else if (uMode == 5.0) {
+      p.x += 0.19 * cos(uTime * 0.9 + aPhase * 6.283);
+      p.y += 0.19 * sin(uTime * 0.9 + aPhase * 6.283);
     }
 
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
-    gl_Position = projectionMatrix * mv;
+    vec4 projected = projectionMatrix * mv;
+    vec2 delta = (projected.xy / projected.w - uPointer) * uViewport * 0.5;
+    float distancePx = length(delta);
+    float push = pow(max(0.0, 1.0 - distancePx / 66.0), 2.0) * 44.0 * uHoverActive;
+    projected.xy += delta / max(1.0, distancePx) * push * 2.0 / uViewport * projected.w;
+    gl_Position = projected;
     float dist = max(1.5, -mv.z);
     gl_PointSize = clamp(uBaseSize * aSize * uDpr * (6.6 / dist), 1.6, 10.5);
     vDepth = clamp((p.z + 1.4) / 2.8, 0.25, 1.0);
@@ -431,7 +445,7 @@ function sampleVectorRTPoints(count: number): {
   return { positions, tangents, phases, sizes, kinds, shades };
 }
 
-function buildShapeTargets(count: number, shape: StageShape): Float32Array {
+export function buildShapeTargets(count: number, shape: StageShape): Float32Array {
   const out = new Float32Array(count * 3);
   for (let i = 0; i < count; i++) {
     const t = i / count;
@@ -494,6 +508,7 @@ export function RTParticleStage({
   onShapeChange,
   hideBar = false,
   motionEnabled = true,
+  active = true,
 }: RTParticleStageProps) {
   const mountRef = useRef<HTMLDivElement>(null);
   const [internalShape, setInternalShape] = useState<StageShape>("rt");
@@ -506,6 +521,7 @@ export function RTParticleStage({
   const shapeRef = useRef<StageShape>(shape);
   const themeRef = useRef(theme);
   const motionRef = useRef(motionEnabled);
+  const activeRef = useRef(active);
   const [fallback, setFallback] = useState(false);
 
   useEffect(() => {
@@ -518,7 +534,8 @@ export function RTParticleStage({
 
   useEffect(() => {
     motionRef.current = motionEnabled;
-  }, [motionEnabled]);
+    activeRef.current = active;
+  }, [motionEnabled, active]);
 
   const shapeLabel = useMemo(() => {
     const found = SHAPE_OPTIONS.find((s) => s.id === shape);
@@ -566,7 +583,7 @@ export function RTParticleStage({
       constellation: buildShapeTargets(count, "constellation"),
     };
 
-    const currentPos = new Float32Array(targetCache.rt);
+    const currentPos = new Float32Array(targetCache[shapeRef.current]);
     const colors = new Float32Array(count * 3);
 
     const paintColors = (isDark: boolean) => {
@@ -604,6 +621,8 @@ export function RTParticleStage({
       uMorphMix: { value: 1.0 },
       uPointer: { value: new THREE.Vector2(0, 0) },
       uHoverActive: { value: 0.0 },
+      uViewport: { value: new THREE.Vector2(width, height) },
+      uMode: { value: 0 },
     };
     const ptsMat = new THREE.ShaderMaterial({
       vertexShader: PARTICLE_VERT,
@@ -664,20 +683,21 @@ export function RTParticleStage({
     const meshPoints = new THREE.Points(nodeGeo, nodeMat);
     scene.add(meshPoints);
 
-    const pointer = { x: 0, y: 0, tx: 0, ty: 0, hoverTarget: 0 };
-    const onPointerMove = (e: PointerEvent) => {
-      if (e.pointerType === "touch") return;
-      const rect = host.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return;
-      pointer.tx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
-      pointer.ty = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
-      pointer.hoverTarget = 1;
+    const pointer = { x: 0, y: 0, target: 0, velocity: 0 };
+    const canvas = renderer.domElement;
+    const onPointerMove = (event: PointerEvent) => {
+      const rect = canvas.getBoundingClientRect();
+      pointer.x = (event.clientX - rect.left) / rect.width * 2 - 1;
+      pointer.y = 1 - (event.clientY - rect.top) / rect.height * 2;
+      pointer.target = 1;
     };
-    const onPointerLeave = () => {
-      pointer.hoverTarget = 0;
-    };
-    host.addEventListener("pointermove", onPointerMove, { passive: true });
-    host.addEventListener("pointerleave", onPointerLeave, { passive: true });
+    const onPointerLeave = () => { pointer.target = 0; };
+    canvas.addEventListener("pointermove", onPointerMove, { passive: true });
+    canvas.addEventListener("pointerdown", onPointerMove, { passive: true });
+    canvas.addEventListener("pointerleave", onPointerLeave);
+    canvas.addEventListener("pointerup", onPointerLeave);
+    canvas.addEventListener("pointercancel", onPointerLeave);
+    window.addEventListener("scroll", onPointerLeave, { passive: true });
 
     const onResize = () => {
       if (!host) return;
@@ -685,6 +705,9 @@ export function RTParticleStage({
       const h = host.clientHeight || 400;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      uniforms.uDpr.value = renderer.getPixelRatio();
+      uniforms.uViewport.value.set(w, h);
       renderer.setSize(w, h);
     };
     window.addEventListener("resize", onResize);
@@ -711,7 +734,7 @@ export function RTParticleStage({
     const tick = () => {
       rafId = requestAnimationFrame(tick);
       const dt = Math.min(clock.getDelta(), 0.05);
-      if (paused || !inView) return;
+      if (paused || !inView || !activeRef.current) return;
 
       if (motionRef.current) {
         time += dt;
@@ -732,11 +755,12 @@ export function RTParticleStage({
         settling = 90;
       }
       uniforms.uMorphMix.value = shapeRef.current === "rt" ? 1.0 : 0.0;
+      uniforms.uMode.value = SHAPE_OPTIONS.findIndex(option => option.id === shapeRef.current);
 
       if (settling > 0) {
         settling -= 1;
         const target = targetCache[shapeRef.current];
-        const k = 1 - Math.exp(-dt * 5.2);
+        const k = !motionRef.current || settling === 0 ? 1 : 1 - Math.exp(-dt * 5.2);
         for (let i = 0; i < count * 3; i++) {
           currentPos[i] += (target[i] - currentPos[i]) * k;
         }
@@ -770,12 +794,14 @@ export function RTParticleStage({
       (lineGeo.attributes.position as THREE.BufferAttribute).needsUpdate = true;
 
       if (motionRef.current) {
-        pointer.x += (pointer.tx - pointer.x) * 0.06;
-        pointer.y += (pointer.ty - pointer.y) * 0.06;
         uniforms.uPointer.value.set(pointer.x, pointer.y);
-        uniforms.uHoverActive.value += (pointer.hoverTarget - uniforms.uHoverActive.value) * 0.08;
+        pointer.velocity += ((pointer.target - uniforms.uHoverActive.value) * 135 - pointer.velocity * 16) * dt;
+        uniforms.uHoverActive.value += pointer.velocity * dt;
       }
 
+      const showMesh = lastShape === "rt" || lastShape === "constellation" || lastShape === "neural";
+      lineSegments.visible = showMesh;
+      meshPoints.visible = showMesh;
       renderer.render(scene, camera);
     };
     tick();
@@ -783,8 +809,12 @@ export function RTParticleStage({
     return () => {
       cancelAnimationFrame(rafId);
       io.disconnect();
-      host.removeEventListener("pointermove", onPointerMove);
-      host.removeEventListener("pointerleave", onPointerLeave);
+      canvas.removeEventListener("pointermove", onPointerMove);
+      canvas.removeEventListener("pointerdown", onPointerMove);
+      canvas.removeEventListener("pointerleave", onPointerLeave);
+      canvas.removeEventListener("pointerup", onPointerLeave);
+      canvas.removeEventListener("pointercancel", onPointerLeave);
+      window.removeEventListener("scroll", onPointerLeave);
       window.removeEventListener("resize", onResize);
       document.removeEventListener("visibilitychange", onVis);
       geo.dispose();
@@ -806,9 +836,10 @@ export function RTParticleStage({
         className="rt-particle-canvas relative h-[280px] w-full sm:h-[330px] lg:h-[380px]"
       >
         {fallback && (
-          <div className="flex h-full items-center justify-center">
-            <span className="font-editorial text-[10rem] font-bold tracking-tight text-[var(--accent-indigo)]">
-              RT
+          <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
+            <span className="font-editorial text-3xl font-semibold">{shapeLabel}</span>
+            <span className="text-sm text-[var(--text-muted)]">
+              {lang === "fr" ? "Rendu 3D indisponible sur ce navigateur" : "3D rendering unavailable in this browser"}
             </span>
           </div>
         )}

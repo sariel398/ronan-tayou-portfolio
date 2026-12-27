@@ -171,7 +171,9 @@
 }
 
 [data-theme="dark"] .portfolio-intro {
-  background: none;
+  background:
+    linear-gradient(to right, var(--home-paper), color-mix(in srgb, var(--home-paper) 80%, transparent) 33%, transparent 69%),
+    linear-gradient(to bottom, transparent 25%, color-mix(in srgb, var(--home-paper) 75%, transparent) 59%, transparent 100%);
 }
 
 #home,
@@ -612,5 +614,66 @@
   .portfolio-rt-reference img {
     height: 100%;
     object-fit: fill;
+  }
+}
+
+.portfolio-rt-layer,
+.portfolio-mode-layer {
+  grid-area: 1 / 1;
+  width: 100%;
+  min-width: 0;
+  position: relative;
+  transition: opacity 420ms ease;
+}
+
+.portfolio-rt-layer[data-active="false"],
+.portfolio-mode-layer[data-active="false"] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.portfolio-rt-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  touch-action: pan-y;
+}
+
+.portfolio-rt-canvas[data-ready="true"] {
+  opacity: 1;
+}
+
+.portfolio-rt-layer:has(canvas[data-ready="true"]) picture {
+  opacity: 0;
+}
+
+[data-theme="dark"] .portfolio-rt-canvas {
+  mix-blend-mode: screen;
+}
+
+@media (max-width: 1050px) {
+  .portfolio-rt-layer {
+    height: var(--compact-scene-height);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portfolio-rt-layer,
+  .portfolio-mode-layer {
+    transition: none;
+  }
+}
+
+@media (min-width: 1051px) {
+  .portfolio-rt-canvas {
+    translate: 0 -6px;
+  }
+}
+
+@media (min-width: 1051px) {
+  .portfolio-mode-layer {
+    mask-image: linear-gradient(to right, transparent, black 18%);
   }
 }
