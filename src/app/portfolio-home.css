@@ -677,3 +677,11 @@
     mask-image: linear-gradient(to right, transparent, black 18%);
   }
 }
+
+.portfolio-rt-light {
+  pointer-events: none;
+}
+
+.portfolio-rt-canvas[data-ready="true"] + .portfolio-rt-light {
+  opacity: 1;
+}

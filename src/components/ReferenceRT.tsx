@@ -2,14 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { buildShapeTargets, type StageShape } from "./RTParticleStage";
+import { flux, tips } from "./rtFlux.mjs";
 import { createRTCompositor } from "./rtCompositor";
 
 interface Particle {
   x: number;
   y: number;
-  phase: number;
-  strength: number;
-  detailPhase: number;
+
   dx: number;
   dy: number;
   vx: number;
@@ -23,6 +22,7 @@ export default function ReferenceRT({ dark, playing, shape, label }: {
   label: string;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const lightRef = useRef<HTMLCanvasElement>(null);
   const [canvasFallback, setCanvasFallback] = useState(false);
   const props = useRef({ dark, playing, shape });
   useEffect(() => { props.current = { dark, playing, shape }; }, [dark, playing, shape]);
@@ -30,7 +30,27 @@ export default function ReferenceRT({ dark, playing, shape, label }: {
   useEffect(() => {
     const canvas = ref.current;
     const picture = canvas?.parentElement?.querySelector("img");
-    if (!canvas || !picture) return;
+    const lightCanvas = lightRef.current;
+    const overlay = lightCanvas?.getContext("2d");
+    if (!canvas || !picture || !lightCanvas || !overlay) return;
+
+    const sheen = document.createElement("canvas");
+    const sheenContext = sheen.getContext("2d")!;
+    let sheenPixels: ImageData;
+    let highlights: { pixel: number; phase: number; weight: number }[] = [];
+    const orbitMotion = Array.from({ length: 215 }, () => ({ dx: 0, dy: 0, vx: 0, vy: 0 }));
+    let tipAreas: { left: number; top: number; width: number; height: number }[] = [];
+
+    function spring(p: { dx: number; dy: number; vx: number; vy: number }, x: number, y: number, px: number, py: number, dt: number) {
+      const rx = x - px;
+      const ry = y - py;
+      const distance = Math.hypot(rx, ry);
+      const force = 42 * Math.max(0, 1 - distance / 68) ** 2 / Math.max(1, distance);
+      p.vx += ((force * rx - p.dx) * 125 - p.vx * 13) * dt;
+      p.vy += ((force * ry - p.dy) * 125 - p.vy * 13) * dt;
+      p.dx += p.vx * dt;
+      p.dy += p.vy * dt;
+    }
     const gl = canvasFallback ? null : canvas.getContext("webgl2", { alpha: true, antialias: false });
     const compositor = gl ? createRTCompositor(gl) : undefined;
     const context = !gl ? canvas.getContext("2d", { alpha: true }) : undefined;
@@ -89,22 +109,61 @@ export default function ReferenceRT({ dark, playing, shape, label }: {
       bitmap.close();
       const background = matte!.getImageData(0, 0, base.width, base.height);
       const foreground = ink!.createImageData(base.width, base.height);
+      const fitX = base.width / 1048;
+      const fitY = base.height / 462;
+      tipAreas = tips.map(([x, y]) => ({
+        left: (x - 624 - 12) * fitX,
+        top: (y - 54 - 12) * fitY,
+        width: 25 * fitX,
+        height: 25 * fitY,
+      }));
+      sheen.width = base.width;
+      sheen.height = base.height;
+      sheenPixels = sheenContext.createImageData(base.width, base.height);
+      highlights = [];
+      const strideX = Math.max(1, Math.round(fitX * 2));
+      const strideY = Math.max(1, Math.round(fitY * 2));
+      const protectedPixel = (x: number, y: number) => tipAreas.some(area =>
+        x >= area.left && x < area.left + area.width && y >= area.top && y < area.top + area.height);
+
+      for (let y = Math.max(strideY * 6, Math.round(56 * fitY)); y < Math.min(base.height - strideY * 6, 414 * fitY); y++) {
+        for (let x = Math.max(strideX * 6, Math.round(287 * fitX)); x < Math.min(base.width - strideX * 6, 796 * fitX); x++) {
+          const pixel = (y * base.width + x) * 4;
+          const red = background.data[pixel];
+          if (red > 110 || background.data[pixel + 2] - red < 14 || protectedPixel(x, y)) continue;
+          let neighbours = 0;
+          for (let dy = -6; dy <= 6; dy++) {
+            for (let dx = -6; dx <= 6; dx++) {
+              const sample = ((y + dy * strideY) * base.width + x + dx * strideX) * 4;
+              if (background.data[sample] < 158 && background.data[sample + 3] > 0) neighbours++;
+            }
+          }
+          if (neighbours <= 110) continue;
+          const strength = Math.min(1, (neighbours - 110) / 42);
+          highlights.push({
+            pixel,
+            phase: 0.025 * (624 + x / fitX) + 0.033 * (54 + y / fitY) + 0.18 * Math.sin(x * 47 + y * 31),
+            weight: 51 * strength * strength * (3 - 2 * strength),
+          });
+          sheenPixels.data.set([16, 195, 222], pixel);
+        }
+      }
       particles = [];
       for (let y = 0; y < base.height; y += tile) {
         for (let x = 0; x < base.width; x += tile) {
-          let strength = 0;
+          let hasGrain = false;
           for (let j = y; j < Math.min(y + tile, base.height); j++) {
             for (let i = x; i < Math.min(x + tile, base.width); i++) {
               const pixel = (j * base.width + i) * 4;
               const a = background.data[pixel + 3];
               const light = (background.data[pixel] + background.data[pixel + 1] + background.data[pixel + 2]) / 3;
-              if (light > 198 || a < 12) continue;
+              if (light > 198 || a < 12 || protectedPixel(i, j)) continue;
               foreground.data.set(background.data.subarray(pixel, pixel + 4), pixel);
               background.data[pixel + 3] = 0;
-              strength = Math.max(strength, (1 - light / 255) * a / 255);
+              hasGrain = true;
             }
           }
-          if (strength) particles.push({ x, y, strength, phase: (x * 0.028 + y * 0.042) % (2 * Math.PI), detailPhase: (x * 17.37 + y * 28.41) % (2 * Math.PI), dx: 0, dy: 0, vx: 0, vy: 0 });
+          if (hasGrain) particles.push({ x, y, dx: 0, dy: 0, vx: 0, vy: 0 });
         }
       }
       matte!.putImageData(background, 0, 0);
@@ -136,6 +195,9 @@ export default function ReferenceRT({ dark, playing, shape, label }: {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.max(1, Math.round(width * dpr));
       canvas.height = Math.max(1, Math.round(height * dpr));
+      lightCanvas.width = canvas.width;
+      lightCanvas.height = canvas.height;
+      overlay.setTransform(canvas.width / Math.max(1, width), 0, 0, canvas.height / Math.max(1, height), 0, 0);
       context?.setTransform(canvas.width / Math.max(1, width), 0, 0, canvas.height / Math.max(1, height), 0, 0);
       load();
     });
@@ -148,6 +210,8 @@ export default function ReferenceRT({ dark, playing, shape, label }: {
     for (const event of ["pointermove", "pointerdown"] as const) canvas.addEventListener(event, move, { passive: true });
     for (const event of ["pointerleave", "pointerup", "pointercancel"]) canvas.addEventListener(event, leave);
     window.addEventListener("scroll", leave, { passive: true });
+    const resetClock = () => { previous = 0; };
+    document.addEventListener("visibilitychange", resetClock);
     const loseContext = () => { delete canvas.dataset.ready; };
     canvas.addEventListener("webglcontextlost", loseContext);
     picture.addEventListener("load", load);
@@ -155,7 +219,8 @@ export default function ReferenceRT({ dark, playing, shape, label }: {
 
     function draw(now: number) {
       frame = requestAnimationFrame(draw);
-      const dt = Math.min((now - previous) / 1000, 0.035);
+      const previousFrame = previous;
+      const dt = previousFrame ? Math.min((now - previousFrame) / 1000, 0.035) : 0;
       previous = now;
       const { dark, playing, shape } = props.current;
       if (!source) load();
@@ -168,7 +233,7 @@ export default function ReferenceRT({ dark, playing, shape, label }: {
       if (mix === 1 && goal === 1) return;
       mix = playing ? Math.max(0, Math.min(1, mix + dt * (goal === 1 ? 2.35 : -2.35))) : goal;
       const easedMix = mix * mix * (3 - 2 * mix);
-      if (playing) time += dt;
+      if (playing) time = (time + (previousFrame ? (now - previousFrame) / 1000 : 0)) % 18;
       const sx = width / base.width;
       const sy = height / base.height;
       const rect = pointer ? canvas!.getBoundingClientRect() : null;
@@ -186,30 +251,15 @@ export default function ReferenceRT({ dark, playing, shape, label }: {
           : 0;
         const x = targets && focal ? p.x * sx * (1 - easedMix) + (width / 2 + targets[target] * focal) * easedMix : p.x * sx;
         const y = targets && focal ? p.y * sy * (1 - easedMix) + (height / 2 - targets[target + 1] * focal) * easedMix : p.y * sy;
-        const flowX = playing
-          ? Math.sin(time * 1.45 + p.phase) * (0.33 + 0.9 * p.strength) + Math.sin(time * 1.9 + p.detailPhase) * 0.14
-          : 0;
-        const flowY = playing
-          ? Math.cos(time * 1.25 + p.phase) * (0.28 + 0.64 * p.strength) + Math.cos(time * 1.7 + p.detailPhase) * 0.14
-          : 0;
-        const rx = x + flowX - px;
-        const ry = y + flowY - py;
-        const distance = Math.hypot(rx, ry);
-        const displacement = playing ? 42 * Math.max(0, 1 - distance / 68) ** 2 : 0;
-        const inverse = 1 / Math.max(1, distance);
-        if (playing) {
-          p.vx += ((displacement * rx * inverse - p.dx) * 125 - p.vx * 13) * dt;
-          p.vy += ((displacement * ry * inverse - p.dy) * 125 - p.vy * 13) * dt;
-          p.dx += p.vx * dt;
-          p.dy += p.vy * dt;
+        if (playing && (pointer || Math.abs(p.dx) + Math.abs(p.dy) + Math.abs(p.vx) + Math.abs(p.vy) > 0.001)) {
+          spring(p, x + tile * sx / 2, y + tile * sy / 2, px, py, dt);
         }
         const tw = Math.min(tile, base.width - p.x);
         const th = Math.min(tile, base.height - p.y);
-        const feather = playing ? 0.18 : 0;
-        const left = x + flowX + p.dx - feather;
-        const top = y + flowY + p.dy - feather;
-        const sw = tw * sx + 2 * feather;
-        const sh = th * sy + 2 * feather;
+        const left = x + p.dx;
+        const top = y + p.dy;
+        const sw = tw * sx;
+        const sh = th * sy;
         if (context) {
           context.drawImage(sprites, p.x, p.y, tw, th, left, top, sw, sh);
         } else {
@@ -225,6 +275,36 @@ export default function ReferenceRT({ dark, playing, shape, label }: {
         }
       }
       compositor?.render(width, height, dark, regions);
+      overlay!.clearRect(0, 0, width, height);
+      if (shape === "rt") {
+        const orbitScale = Math.min(width / 1048, height / 462);
+        for (const { pixel, phase, weight } of highlights) {
+          const pulse = 0.5 + 0.5 * Math.cos(phase - 4 * Math.PI * time / 18);
+          sheenPixels.data[pixel + 3] = weight * pulse ** 3;
+        }
+        sheenContext.putImageData(sheenPixels, 0, 0);
+        overlay!.drawImage(sheen, 0, 0, width, height);
+        let orbitIndex = 0;
+        flux(time, (x, y, radius, red, green, blue, alpha) => {
+          const p = orbitMotion[orbitIndex++];
+          if (x < 676 || x > 1667 || y < 63 || y > 506 || alpha < 0.01) return;
+          const cx = (x - 624) * width / 1048;
+          const cy = (y - 54) * height / 462;
+          if (playing) spring(p, cx, cy, px, py, dt);
+          overlay!.fillStyle = dark
+            ? `rgba(${Math.min(255, red + 90)},${Math.min(255, green + 74)},${Math.min(255, blue + 65)},${alpha})`
+            : `rgba(${red},${green},${blue},${alpha})`;
+          overlay!.beginPath();
+          overlay!.arc(cx + p.dx, cy + p.dy, radius * orbitScale, 0, 2 * Math.PI);
+          overlay!.fill();
+        });
+        for (const area of tipAreas) {
+          const { left, top, width: tipWidth, height: tipHeight } = area;
+          overlay!.clearRect(left * sx, top * sy, tipWidth * sx, tipHeight * sy);
+          overlay!.drawImage(dark ? nightBase : base, left, top, tipWidth, tipHeight,
+            left * sx, top * sy, tipWidth * sx, tipHeight * sy);
+        }
+      }
       if (!checkedRender) {
         checkedRender = true;
         if (gl && !dark) {
@@ -249,9 +329,15 @@ export default function ReferenceRT({ dark, playing, shape, label }: {
       for (const event of ["pointerleave", "pointerup", "pointercancel"]) canvas.removeEventListener(event, leave);
       window.removeEventListener("scroll", leave);
       canvas.removeEventListener("webglcontextlost", loseContext);
+      document.removeEventListener("visibilitychange", resetClock);
       picture.removeEventListener("load", load);
     };
   }, [canvasFallback]);
 
-  return <canvas key={String(canvasFallback)} ref={ref} className="portfolio-rt-canvas" role="img" aria-label={label} />;
+  return (
+    <>
+      <canvas key={String(canvasFallback)} ref={ref} className="portfolio-rt-canvas" role="img" aria-label={label} />
+      <canvas ref={lightRef} className="portfolio-rt-canvas portfolio-rt-light" aria-hidden="true" />
+    </>
+  );
 }
