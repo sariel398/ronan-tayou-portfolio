@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { ArrowRight, Briefcase, FlaskConical, Github, Landmark, Linkedin, Moon, Search, Sparkles, Sun } from "lucide-react";
+import { ArrowRight, Briefcase, FlaskConical, Github, Landmark, Linkedin, Moon, Pause, Play, Search, Sparkles, Sun } from "lucide-react";
 import AetherCaseStudy from "@/components/AetherCaseStudy";
 import AskRonanPanel from "@/components/AskRonanPanel";
 import CommandPalette from "@/components/CommandPalette";
@@ -22,6 +22,7 @@ export default function HomePage() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [activeSection, setActiveSection] = useState("home");
   const [heroShape, setHeroShape] = useState<StageShape>("rt");
+  const [motionEnabled, setMotionEnabled] = useState(true);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
@@ -37,9 +38,25 @@ export default function HomePage() {
       if (qLang === "en" || qLang === "fr") {
         setLang(qLang);
       }
+      const savedMotion = window.localStorage.getItem("rt_motion");
+      if (savedMotion === "paused") {
+        setMotionEnabled(false);
+      } else if (savedMotion === "playing") {
+        setMotionEnabled(true);
+      } else if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        setMotionEnabled(false);
+      }
     });
     return () => cancelAnimationFrame(id);
   }, []);
+
+  const toggleMotion = () => {
+    setMotionEnabled((prev) => {
+      const next = !prev;
+      window.localStorage.setItem("rt_motion", next ? "playing" : "paused");
+      return next;
+    });
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -83,7 +100,7 @@ export default function HomePage() {
 
   return (
     <div className="relative min-h-screen text-[var(--text)]">
-      <LivingBackground theme={theme} activeSection={activeSection} />
+      <LivingBackground theme={theme} activeSection={activeSection} motionEnabled={motionEnabled} />
 
       {/* Reference A Header */}
       <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--bg)]/88 backdrop-blur-md">
@@ -134,6 +151,17 @@ export default function HomePage() {
 
             <button
               type="button"
+              onClick={toggleMotion}
+              aria-pressed={!motionEnabled}
+              aria-label={motionEnabled ? (lang === "fr" ? "Suspendre les animations" : "Pause animations") : (lang === "fr" ? "Lire les animations" : "Play animations")}
+              title={motionEnabled ? (lang === "fr" ? "Suspendre les animations" : "Pause animations") : (lang === "fr" ? "Lire les animations" : "Play animations")}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)]"
+            >
+              {motionEnabled ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+            </button>
+
+            <button
+              type="button"
               onClick={() => setTheme((t) => (t === "light" ? "dark" : "light"))}
               className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)]"
               aria-label={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
@@ -165,14 +193,14 @@ export default function HomePage() {
         </div>
       )}
 
-      <main className="pb-16">
+      <main className="relative z-10 pb-16">
         {/* Reference A Asymmetric Hero — 92% width, tight vertical framing so Projets sits above fold */}
         <section
           id="home"
           className="page-shell pt-2 pb-2 lg:pt-3 lg:pb-3"
         >
           <div className="grid grid-cols-1 items-center gap-4 lg:grid-cols-12">
-            <div className="min-w-0 space-y-4 lg:col-span-5">
+            <div className="reading-veil min-w-0 space-y-4 rounded-3xl px-4 py-3 lg:col-span-5">
               <h1 className="font-editorial text-5xl leading-[0.94] font-extrabold tracking-tight text-[var(--text)] sm:text-6xl lg:text-[5.25rem]">
                 Ronan Tayou
               </h1>
@@ -223,6 +251,7 @@ export default function HomePage() {
                 shape={heroShape}
                 onShapeChange={setHeroShape}
                 hideBar
+                motionEnabled={motionEnabled}
               />
             </div>
           </div>
@@ -244,9 +273,9 @@ export default function HomePage() {
           </div>
         </ScrollReveal>
 
-        {/* Interactive Scientific Lab */}
+        {/* Interactive Scientific Lab (InteractiveLab already defines id="lab") */}
         <ScrollReveal>
-          <div id="lab" className="page-shell">
+          <div className="page-shell">
             <InteractiveLab lang={lang} />
           </div>
         </ScrollReveal>

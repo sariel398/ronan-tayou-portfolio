@@ -153,7 +153,33 @@ export default function AskRonanPanel({
       if (res.matchedEntryId) setLastEntryId(res.matchedEntryId);
 
       setIsProcessing(false);
-      setMessages((prev) => [...prev, { id: assistantId, role: "assistant", text: res.answer, response: res }]);
+      // Concise Reference C lead for main-projects query with full expandable breakdown (no "..." truncation)
+      const isMainProjects = res.matchedEntryId === "main_projects" || /projets?\s+principaux|main\s+projects/i.test(q);
+      const conciseText = isMainProjects
+        ? lang === "fr"
+          ? "Aether Quant AI, Vision multimodale et Le Dôme."
+          : "Aether Quant AI, Multimodal Vision, and Le Dôme."
+        : res.answer;
+      const expandedText = isMainProjects ? res.answer : undefined;
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: assistantId,
+          role: "assistant",
+          text: conciseText,
+          response: expandedText
+            ? {
+                ...res,
+                answer: expandedText,
+                citations: [
+                  { title: "Aether", href: "#aether" },
+                  { title: lang === "fr" ? "Vision multimodale" : "Multimodal Vision", href: "#vision" },
+                  { title: "Le Dôme", href: "#case-dome" },
+                ],
+              }
+            : res,
+        },
+      ]);
 
       if (reducedMotion) {
         setTypingTurnId(null);
@@ -163,9 +189,9 @@ export default function AskRonanPanel({
         const step = () => {
           setTypedLen((prevLen) => {
             const next = prevLen + 32;
-            if (next >= res.answer.length) {
+            if (next >= conciseText.length) {
               setTypingTurnId(null);
-              return res.answer.length;
+              return conciseText.length;
             }
             timerRef.current = window.setTimeout(step, 16);
             return next;
@@ -254,8 +280,8 @@ export default function AskRonanPanel({
               const isTyping = typingTurnId === turn.id;
               const rawText = isTyping ? turn.text.slice(0, typedLen) : turn.text;
               const expanded = expandedTurns[turn.id];
-              const isLong = !isTyping && rawText.length > 210 && !expanded;
-              const displayed = isLong ? `${rawText.slice(0, 195).trimEnd()}…` : rawText;
+              const hasFullDetail = Boolean(turn.response && turn.response.answer && turn.response.answer !== turn.text);
+              const displayed = expanded && turn.response?.answer ? turn.response.answer : rawText;
 
               if (turn.role === "user") {
                 return (
@@ -273,7 +299,7 @@ export default function AskRonanPanel({
                   <div className="max-w-[85%] space-y-1.5">
                     <div className="rounded-2xl rounded-tl-sm bg-[var(--bubble-esoptron)] px-5 py-3 text-[15px] leading-relaxed text-[var(--text)]">
                       {displayed}
-                      {isLong && (
+                      {hasFullDetail && !expanded && !isTyping && (
                         <button
                           type="button"
                           onClick={() => setExpandedTurns((prev) => ({ ...prev, [turn.id]: true }))}
