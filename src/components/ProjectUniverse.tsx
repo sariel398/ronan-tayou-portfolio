@@ -121,7 +121,7 @@ export function ProjectUniverse({ lang, recruiterMode = false }: ProjectUniverse
                 <h4 className="text-sm font-semibold text-[var(--text)]">
                   {proj.name}
                 </h4>
-                <span className="font-mono-tech text-[11px] text-[var(--accent-teal)]">
+                <span className="font-mono-tech text-[11px] text-[var(--accent-teal-fg)]">
                   {proj.origin}
                 </span>
               </div>
@@ -136,7 +136,7 @@ export function ProjectUniverse({ lang, recruiterMode = false }: ProjectUniverse
                     href={proj.publicUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-xs font-medium text-[var(--accent-indigo)] hover:underline"
+                    className="text-xs font-medium text-[var(--accent-indigo-fg)] hover:underline"
                   >
                     GitHub ↗
                   </a>
@@ -146,7 +146,7 @@ export function ProjectUniverse({ lang, recruiterMode = false }: ProjectUniverse
                     href={proj.liveUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-xs font-medium text-[var(--accent-teal)] hover:underline"
+                    className="text-xs font-medium text-[var(--accent-teal-fg)] hover:underline"
                   >
                     {lang === "fr" ? "Démo" : "Live"} ↗
                   </a>

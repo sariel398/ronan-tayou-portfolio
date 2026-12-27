@@ -27,7 +27,7 @@ function closeMenuOnEscape(event: React.KeyboardEvent<HTMLDetailsElement>) {
 
 export default function HomePage() {
   const [lang, setLang] = useState<"fr" | "en">("fr");
-  const [theme, setTheme] = useState<"light" | "dark">("light");
+  const [theme, setTheme] = useState<"light" | "dark">("dark");
   const [recruiterMode, setRecruiterMode] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [activeSection, setActiveSection] = useState("home");
@@ -41,6 +41,11 @@ export default function HomePage() {
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
+    document.documentElement.style.colorScheme = theme;
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute("content", theme === "dark" ? "#060A16" : "#F7F8FC");
+    }
   }, [theme]);
 
   useEffect(() => {
@@ -53,6 +58,13 @@ export default function HomePage() {
       if (qLang === "en" || qLang === "fr") {
         setLang(qLang);
       }
+      const qTheme = params.get("theme");
+      const savedTheme = window.localStorage.getItem("rt_theme");
+      if (qTheme === "light" || qTheme === "dark") {
+        setTheme(qTheme);
+      } else if (savedTheme === "light" || savedTheme === "dark") {
+        setTheme(savedTheme);
+      }
       const savedMotion = window.localStorage.getItem("rt_motion");
       if (savedMotion === "paused") {
         setMotionEnabled(false);
@@ -64,6 +76,14 @@ export default function HomePage() {
     });
     return () => cancelAnimationFrame(id);
   }, []);
+
+  const toggleTheme = () => {
+    setTheme((prev) => {
+      const next = prev === "light" ? "dark" : "light";
+      window.localStorage.setItem("rt_theme", next);
+      return next;
+    });
+  };
 
   const toggleMotion = () => {
     setMotionEnabled((prev) => {
@@ -142,7 +162,7 @@ export default function HomePage() {
                 <button type="button" onClick={() => setLang(french ? "en" : "fr")}>
                   {french ? "English" : "Français"}
                 </button>
-                <button type="button" onClick={() => setTheme(theme === "light" ? "dark" : "light")}>
+                <button type="button" onClick={toggleTheme}>
                   {theme === "light" ? <Moon size={16} aria-hidden="true" /> : <Sun size={16} aria-hidden="true" />}
                   {theme === "light" ? (french ? "Thème sombre" : "Dark theme") : (french ? "Thème clair" : "Light theme")}
                 </button>
@@ -183,7 +203,7 @@ export default function HomePage() {
 
       {recruiterMode && (
         <div className="border-b border-[var(--border)] bg-[var(--bg-soft)] px-5 py-2.5 text-center text-xs text-[var(--text-secondary)]">
-          <span className="font-semibold text-[var(--accent-teal)]">
+          <span className="font-semibold text-[var(--accent-teal-fg)]">
             {lang === "fr" ? "Mode Recruteur actif :" : "Recruiter Mode active:"}
           </span>{" "}
           {lang === "fr"

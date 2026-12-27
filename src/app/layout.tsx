@@ -63,11 +63,20 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="fr"
-      data-theme="light"
+      data-theme="dark"
       suppressHydrationWarning
+      style={{ colorScheme: "dark" }}
       className={`${playfairDisplay.variable} ${inter.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="min-h-screen antialiased selection:bg-[#008C96]/25 selection:text-current">
+      <head>
+        <meta name="theme-color" content="#060A16" />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var p=new URLSearchParams(window.location.search).get("theme");var s=window.localStorage.getItem("rt_theme");var t=(p==="light"||p==="dark")?p:(s==="light"||s==="dark")?s:"dark";var r=document.documentElement;r.setAttribute("data-theme",t);r.style.colorScheme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t==="dark"?"#060A16":"#F7F8FC");}catch(e){}})();`,
+          }}
+        />
+      </head>
+      <body className="min-h-screen antialiased selection:bg-[#22D3EE]/25 selection:text-current">
         {children}
       </body>
     </html>

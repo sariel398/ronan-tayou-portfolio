@@ -2,6 +2,7 @@
 @import "./portfolio-home.css";
 
 :root {
+  color-scheme: light;
   --bg: #F7F8FC;
   --bg-soft: #F0F3F9;
   --surface: #FFFFFF;
@@ -11,9 +12,13 @@
   --text-muted: #394663;
   --accent-indigo: #171D76;
   --accent-indigo-hover: #14285F;
+  --accent-indigo-fg: #171D76;
   --accent-teal: #006372;
+  --accent-teal-fg: #006372;
   --accent-cyan: #008C96;
   --accent-cobalt: #2353C6;
+  --accent-coral: #C2410C;
+  --accent-amber: #B45309;
   --border: #CCD5E5;
   --border-strong: #B8C5D8;
   --bubble-esoptron: #EEF2F8;
@@ -36,25 +41,30 @@
 }
 
 [data-theme="dark"] {
-  --bg: #070B16;
-  --bg-soft: #0C1324;
-  --surface: #0F172A;
-  --surface-elevated: #131E36;
+  color-scheme: dark;
+  --bg: #060A16;
+  --bg-soft: #0B1224;
+  --surface: #0E172B;
+  --surface-elevated: #14203A;
   --text: #F1F5F9;
-  --text-secondary: #E2E8F0;
-  --text-muted: #94A3B8;
-  --accent-indigo: #3B49DF;
-  --accent-indigo-hover: #4F5DF0;
-  --accent-teal: #0F766E;
+  --text-secondary: #D8E2F0;
+  --text-muted: #9FB1C8;
+  --accent-indigo: #4338CA;
+  --accent-indigo-hover: #4F46E5;
+  --accent-indigo-fg: #A5B4FC;
+  --accent-teal: #0B6B76;
+  --accent-teal-fg: #2DD4BF;
   --accent-cyan: #22D3EE;
   --accent-cobalt: #60A5FA;
-  --border: rgba(148, 163, 184, 0.18);
-  --border-strong: rgba(148, 163, 184, 0.3);
-  --bubble-esoptron: rgba(30, 41, 59, 0.85);
-  --bubble-user: #0E7490;
-  --veil-bg: rgba(7, 11, 22, 0.72);
-  --veil-border: rgba(148, 163, 184, 0.14);
-  --shadow-soft: 0 12px 36px -14px rgba(0, 0, 0, 0.55);
+  --accent-coral: #FB923C;
+  --accent-amber: #FBBF24;
+  --border: rgba(148, 163, 184, 0.22);
+  --border-strong: rgba(148, 163, 184, 0.36);
+  --bubble-esoptron: rgba(20, 32, 58, 0.94);
+  --bubble-user: #0E697F;
+  --veil-bg: rgba(6, 10, 22, 0.78);
+  --veil-border: rgba(148, 163, 184, 0.18);
+  --shadow-soft: 0 14px 38px -14px rgba(0, 0, 0, 0.65);
 }
 
 html {

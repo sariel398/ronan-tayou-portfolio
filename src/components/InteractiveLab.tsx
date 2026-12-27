@@ -291,11 +291,11 @@ export default function InteractiveLab({ lang }: { lang: "fr" | "en" }) {
             </div>
             <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-elev)] p-3">
               <div className="text-[11px] text-[var(--muted)]">Sharpe (Rf=3%)</div>
-              <div className="font-mono text-sm font-bold text-[#2563EB]">{result.sharpeRatio}</div>
+              <div className="font-mono text-sm font-bold text-[var(--accent-cobalt)]">{result.sharpeRatio}</div>
             </div>
             <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-elev)] p-3">
               <div className="text-[11px] text-[var(--muted)]">Param. VaR 95%</div>
-              <div className="font-mono text-sm font-bold text-[#D94E28]">-{result.var95Pct}%</div>
+              <div className="font-mono text-sm font-bold text-[var(--accent-coral)]">-{result.var95Pct}%</div>
             </div>
             <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-elev)] p-3">
               <div className="text-[11px] text-[var(--muted)]">CVaR 95% / P50</div>
@@ -331,7 +331,7 @@ export default function InteractiveLab({ lang }: { lang: "fr" | "en" }) {
               <span>
                 P10: {result.monteCarloEndP10} · Median: {result.monteCarloEndMedian} · P90: {result.monteCarloEndP90} (Base 100)
               </span>
-              <a href="#case-aether" className="font-semibold text-[#6D28D9]">
+              <a href="#case-aether" className="font-semibold text-[var(--accent-indigo-fg)]">
                 Aether Quant AI →
               </a>
             </div>
@@ -346,7 +346,7 @@ export default function InteractiveLab({ lang }: { lang: "fr" | "en" }) {
             <span className="font-semibold">
               {lang === "fr" ? "Frontière Efficiente (Synthétique)" : "Efficient Frontier (Synthetic)"}
             </span>
-            <span className="text-[var(--accent-quant)]">
+            <span className="text-[var(--accent-indigo-fg)]">
               Tangency Sharpe: {frontierData.tangency.sharpe}
             </span>
           </div>
@@ -379,9 +379,9 @@ export default function InteractiveLab({ lang }: { lang: "fr" | "en" }) {
             />
           </svg>
           <div className="flex flex-wrap gap-4 font-mono-tech text-[11px] text-[var(--muted)]">
-            <span className="text-[#22D3EE]">— Frontier</span>
-            <span className="text-[#818CF8]">● Tangency ({frontierData.tangency.retPct}% / {frontierData.tangency.volPct}%)</span>
-            <span className="text-[#F59E0B]">● Portfolio ({result.expectedReturnPct}% / {result.volatilityPct}%)</span>
+            <span className="text-[var(--accent-teal-fg)]">— Frontier</span>
+            <span className="text-[var(--accent-indigo-fg)]">● Tangency ({frontierData.tangency.retPct}% / {frontierData.tangency.volPct}%)</span>
+            <span className="text-[var(--accent-amber)]">● Portfolio ({result.expectedReturnPct}% / {result.volatilityPct}%)</span>
           </div>
         </div>
 

@@ -303,7 +303,7 @@ export default function AskRonanPanel({
                         <button
                           type="button"
                           onClick={() => setExpandedTurns((prev) => ({ ...prev, [turn.id]: true }))}
-                          className="ml-2 font-semibold text-[var(--accent-teal)] hover:underline"
+                          className="ml-2 font-semibold text-[var(--accent-teal-fg)] hover:underline"
                         >
                           {lang === "fr" ? "Approfondir" : "Read more"}
                         </button>
@@ -317,7 +317,7 @@ export default function AskRonanPanel({
                             {idx > 0 && <span className="mx-1.5 opacity-60">·</span>}
                             <a
                               href={c.href}
-                              className="font-medium text-[var(--accent-teal)] hover:underline"
+                              className="font-medium text-[var(--accent-teal-fg)] hover:underline"
                             >
                               {c.title}
                             </a>

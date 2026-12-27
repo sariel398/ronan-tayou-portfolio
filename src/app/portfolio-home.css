@@ -52,7 +52,7 @@
   align-items: center;
   min-height: 34px;
   padding-left: clamp(12px, 1.42vw, 24px);
-  border-left: 1px solid #8494ae;
+  border-left: 1px solid var(--home-rule);
   text-transform: uppercase;
   letter-spacing: .17em;
   font-size: clamp(12px, 1.15vw, 19px);
@@ -73,7 +73,7 @@
   align-items: center;
   gap: clamp(14px, 1.9vw, 32px);
   padding-left: clamp(16px, 1.9vw, 32px);
-  border-left: 1px solid #a1afc5;
+  border-left: 1px solid var(--home-rule);
 }
 
 .portfolio-recruiter {
@@ -247,6 +247,17 @@
   background: color-mix(in srgb, var(--home-paper) 86%, transparent);
 }
 
+[data-theme="dark"] .portfolio-hero-actions a:first-child {
+  border-color: rgba(129, 140, 248, 0.38);
+  background: linear-gradient(110deg, #3730a3, #252778);
+}
+
+[data-theme="dark"] .portfolio-hero-actions a:last-child {
+  border-color: var(--border-strong);
+  background: rgba(14, 23, 43, 0.86);
+  color: var(--text);
+}
+
 .portfolio-hero-actions a:hover {
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent-cyan), transparent 45%);
 }
@@ -321,6 +332,12 @@
   background: linear-gradient(115deg, #075766, #034650);
   color: white;
   font-weight: 650;
+}
+
+[data-theme="dark"] .portfolio-shape-button[aria-selected="true"] {
+  border-color: #22d3ee;
+  background: linear-gradient(115deg, #0b6b76, #064e59);
+  color: #ffffff;
 }
 
 .portfolio-shape-icon {
@@ -441,7 +458,7 @@
     left: 0;
     top: 10px;
     bottom: 10px;
-    border-left: 1px solid #8494ae;
+    border-left: 1px solid var(--home-rule);
   }
 }
 
@@ -525,8 +542,7 @@
 }
 
 @media (max-width: 600px) {
-  .portfolio-header,
-  .portfolio-intro {
+  [data-theme="light"] :is(.portfolio-header, .portfolio-intro) {
     --home-paper: #f7f8fc;
   }
 
