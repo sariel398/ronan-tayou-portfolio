@@ -47,6 +47,12 @@ const FLAGSHIP_CONFIG = [
 
 const COMPLEMENTARY_IDS = ["flow-transit", "llm-wmdp-eval", "proofmatch"];
 
+const ORIGIN_LABELS_FR: Record<string, string> = {
+  Academic: "Académique",
+  Collaborative: "Collaboratif",
+  Personal: "Personnel",
+};
+
 export function ProjectUniverse({ lang, recruiterMode = false }: ProjectUniverseProps) {
   const complementary = PROJECTS.filter((p) => COMPLEMENTARY_IDS.includes(p.id));
 
@@ -122,7 +128,7 @@ export function ProjectUniverse({ lang, recruiterMode = false }: ProjectUniverse
                   {proj.name}
                 </h4>
                 <span className="font-mono-tech text-[11px] text-[var(--accent-teal-fg)]">
-                  {proj.origin}
+                  {lang === "fr" ? (ORIGIN_LABELS_FR[proj.origin] ?? proj.origin) : proj.origin}
                 </span>
               </div>
               <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--text-muted)]">

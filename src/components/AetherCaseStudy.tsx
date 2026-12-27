@@ -75,7 +75,9 @@ export default function AetherCaseStudy({ lang }: { lang: "fr" | "en" }) {
       <div className="grid gap-8 lg:grid-cols-12 lg:items-end">
         <div className="space-y-3 lg:col-span-8">
           <span className="font-mono-tech text-[11px] uppercase tracking-[0.22em] text-[var(--accent-quant)]">
-            02 · Case Study · Quantitative Finance (Tier A)
+            {lang === "fr"
+              ? "02 · Étude de cas · Finance quantitative"
+              : "02 · Case Study · Quantitative Finance"}
           </span>
           <h2 className="font-editorial text-4xl tracking-tight sm:text-6xl">
             Aether Quant AI — V1.5.3
@@ -114,11 +116,15 @@ export default function AetherCaseStudy({ lang }: { lang: "fr" | "en" }) {
           <div className="mt-1 font-editorial text-3xl">124,059 LOC</div>
         </div>
         <div>
-          <div className="font-mono-tech text-[11px] uppercase text-[var(--muted)]">Market Data</div>
+          <div className="font-mono-tech text-[11px] uppercase text-[var(--muted)]">
+            {lang === "fr" ? "Données de marché" : "Market Data"}
+          </div>
           <div className="mt-1 font-editorial text-3xl">725,605 bars</div>
         </div>
         <div>
-          <div className="font-mono-tech text-[11px] uppercase text-[var(--muted)]">Test Suite</div>
+          <div className="font-mono-tech text-[11px] uppercase text-[var(--muted)]">
+            {lang === "fr" ? "Suite de tests" : "Test Suite"}
+          </div>
           <div className="mt-1 font-editorial text-3xl">1,090 checks</div>
         </div>
         <div>

@@ -11,6 +11,17 @@ import {
   SYNTHETIC_ASSETS,
 } from "@/lib/labMath";
 
+const CORR_LABELS: Record<string, string> = {
+  "EQ-TECH": "TECH",
+  "EQ-EU": "EURO",
+  "BOND-SOV": "BOND",
+  "GOLD-REF": "GOLD",
+};
+
+function shortCorrLabel(symbol: string): string {
+  return CORR_LABELS[symbol] ?? symbol.split("-")[0];
+}
+
 export default function InteractiveLab({ lang }: { lang: "fr" | "en" }) {
   const [bench, setBench] = useState<"quant" | "multimodal" | "elasticity" | "cohort">("quant");
   const [weights, setWeights] = useState<number[]>([40, 25, 20, 15]);
@@ -39,7 +50,9 @@ export default function InteractiveLab({ lang }: { lang: "fr" | "en" }) {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-3">
           <span className="font-mono-tech text-[11px] uppercase tracking-[0.22em] text-[var(--accent-align)]">
-            05 · Interactive Research Lab · Deterministic Simulation
+            {lang === "fr"
+              ? "03 · Laboratoire de recherche interactif · Simulation déterministe"
+              : "03 · Interactive Research Lab · Deterministic Simulation"}
           </span>
           <h2 className="font-editorial text-4xl tracking-tight sm:text-6xl">
             {lang === "fr" ? "Banc d'expérimentation scientifique" : "Interactive Research Bench"}
@@ -284,7 +297,7 @@ export default function InteractiveLab({ lang }: { lang: "fr" | "en" }) {
         <div className="space-y-4 lg:col-span-7">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-elev)] p-3">
-              <div className="text-[11px] text-[var(--muted)]">Return / Vol</div>
+              <div className="text-[11px] text-[var(--muted)]">{lang === "fr" ? "Rendement / Vol." : "Return / Vol"}</div>
               <div className="font-mono text-sm font-bold">
                 {result.expectedReturnPct}% / {result.volatilityPct}%
               </div>
@@ -294,7 +307,7 @@ export default function InteractiveLab({ lang }: { lang: "fr" | "en" }) {
               <div className="font-mono text-sm font-bold text-[var(--accent-cobalt)]">{result.sharpeRatio}</div>
             </div>
             <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-elev)] p-3">
-              <div className="text-[11px] text-[var(--muted)]">Param. VaR 95%</div>
+              <div className="text-[11px] text-[var(--muted)]">{lang === "fr" ? "VaR param. 95 %" : "Param. VaR 95%"}</div>
               <div className="font-mono text-sm font-bold text-[var(--accent-coral)]">-{result.var95Pct}%</div>
             </div>
             <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-elev)] p-3">
@@ -347,7 +360,7 @@ export default function InteractiveLab({ lang }: { lang: "fr" | "en" }) {
               {lang === "fr" ? "Frontière Efficiente (Synthétique)" : "Efficient Frontier (Synthetic)"}
             </span>
             <span className="text-[var(--accent-indigo-fg)]">
-              Tangency Sharpe: {frontierData.tangency.sharpe}
+              {lang === "fr" ? "Sharpe tangent :" : "Tangency Sharpe:"} {frontierData.tangency.sharpe}
             </span>
           </div>
           <svg viewBox="0 0 360 140" className="h-36 w-full" aria-label="Efficient frontier chart">
@@ -379,9 +392,9 @@ export default function InteractiveLab({ lang }: { lang: "fr" | "en" }) {
             />
           </svg>
           <div className="flex flex-wrap gap-4 font-mono-tech text-[11px] text-[var(--muted)]">
-            <span className="text-[var(--accent-teal-fg)]">— Frontier</span>
-            <span className="text-[var(--accent-indigo-fg)]">● Tangency ({frontierData.tangency.retPct}% / {frontierData.tangency.volPct}%)</span>
-            <span className="text-[var(--accent-amber)]">● Portfolio ({result.expectedReturnPct}% / {result.volatilityPct}%)</span>
+            <span className="text-[var(--accent-teal-fg)]">— {lang === "fr" ? "Frontière" : "Frontier"}</span>
+            <span className="text-[var(--accent-indigo-fg)]">● {lang === "fr" ? "Tangent" : "Tangency"} ({frontierData.tangency.retPct}% / {frontierData.tangency.volPct}%)</span>
+            <span className="text-[var(--accent-amber)]">● {lang === "fr" ? "Portefeuille" : "Portfolio"} ({result.expectedReturnPct}% / {result.volatilityPct}%)</span>
           </div>
         </div>
 
@@ -393,13 +406,13 @@ export default function InteractiveLab({ lang }: { lang: "fr" | "en" }) {
             <div />
             {corrData.assets.map((a) => (
               <div key={a.symbol} className="truncate text-center text-[var(--muted)]">
-                {a.symbol.split("-")[0]}
+                {shortCorrLabel(a.symbol)}
               </div>
             ))}
             {corrData.matrix.map((row, rIdx) => (
               <div key={corrData.assets[rIdx].symbol} className="contents">
                 <div className="truncate self-center text-[var(--muted)]">
-                  {corrData.assets[rIdx].symbol.split("-")[0]}
+                  {shortCorrLabel(corrData.assets[rIdx].symbol)}
                 </div>
                 {row.map((val, cIdx) => (
                   <div

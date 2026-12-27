@@ -192,10 +192,10 @@ const DEPTH_FRAG = `
   void main() {
     // 1.0 = closest (nose tip), 0.0 = farthest (ears / perimeter)
     float t = clamp((uFarZ - vViewZ) / max(0.01, uFarZ - uNearZ), 0.0, 1.0);
-    vec3 c0 = vec3(0.031, 0.078, 0.431); // #08146E deep indigo
-    vec3 c1 = vec3(0.114, 0.306, 0.847); // #1D4ED8 cobalt
-    vec3 c2 = vec3(0.024, 0.714, 0.831); // #06B6D4 cyan
-    vec3 c3 = vec3(0.369, 0.918, 0.831); // #5EEAD4 mint nose tip
+    vec3 c0 = vec3(0.039, 0.098, 0.184); // #0a192f deep midnight navy (far)
+    vec3 c1 = vec3(0.043, 0.235, 0.365); // #0b3c5d marine blue (mid)
+    vec3 c2 = vec3(0.020, 0.560, 0.670); // transitional cyan-teal
+    vec3 c3 = vec3(0.000, 0.824, 0.827); // #00d2d3 luminous turquoise (near)
     vec3 col = t < 0.32
       ? mix(c0, c1, t / 0.32)
       : t < 0.70
@@ -340,17 +340,18 @@ export default function MultimodalVisionStudy({
     cRim.position.set(-3.4, 0.6, -0.8);
     compScene.add(cRim);
 
-    const silverMat = new THREE.MeshPhysicalMaterial({
-      color: "#C8D3E0",
-      metalness: 0.34,
-      roughness: 0.4,
-      clearcoat: 0.14,
+    const silverMat = new THREE.MeshStandardMaterial({
+      color: "#0a192f",
+      roughness: 0.9,
+      metalness: 0.1,
+      polygonOffset: true,
+      polygonOffsetFactor: 1,
+      polygonOffsetUnits: 1,
     });
-    const eyeMat = new THREE.MeshPhysicalMaterial({
-      color: "#334155",
-      metalness: 0.25,
-      roughness: 0.2,
-      clearcoat: 0.6,
+    const eyeMat = new THREE.MeshStandardMaterial({
+      color: "#0a192f",
+      roughness: 0.9,
+      metalness: 0.1,
     });
     const depthMat = new THREE.ShaderMaterial({
       vertexShader: DEPTH_VERT,
@@ -361,10 +362,10 @@ export default function MultimodalVisionStudy({
       },
     });
     const wireMat = new THREE.MeshBasicMaterial({
-      color: "#E0F2FE",
+      color: "#00d2d3",
       wireframe: true,
       transparent: true,
-      opacity: 0.45,
+      opacity: 0.35,
     });
     const ptsMat = new THREE.PointsMaterial({
       color: "#008C96",
@@ -378,6 +379,7 @@ export default function MultimodalVisionStudy({
     let headMesh: THREE.Mesh | null = null;
     let compHeadMesh: THREE.Mesh | null = null;
     let wireMesh: THREE.Mesh | null = null;
+    let compWireMesh: THREE.Mesh | null = null;
     let ptsCloud: THREE.Points | null = null;
     const eyeMeshes: THREE.Mesh[] = [];
     const compEyeMeshes: THREE.Mesh[] = [];
@@ -389,9 +391,10 @@ export default function MultimodalVisionStudy({
       const rgbC = rgbCompRef.current;
       const depthC = depthCompRef.current;
       if (rgbC) {
-        compRenderer.setClearColor(0xD8E0EC, 1);
+        compRenderer.setClearColor(0xE8EDF5, 1);
         compHeadMesh.material = silverMat;
-        compEyeMeshes.forEach((m) => (m.material = eyeMat));
+        if (compWireMesh) compWireMesh.visible = true;
+        compEyeMeshes.forEach((m) => (m.visible = false));
         compRenderer.render(compScene, compCam);
         const ctx = rgbC.getContext("2d");
         if (ctx) {
@@ -400,9 +403,10 @@ export default function MultimodalVisionStudy({
         }
       }
       if (depthC) {
-        compRenderer.setClearColor(0x08146E, 1);
+        compRenderer.setClearColor(0x0A192F, 1);
         compHeadMesh.material = depthMat;
-        compEyeMeshes.forEach((m) => (m.material = depthMat));
+        if (compWireMesh) compWireMesh.visible = false;
+        compEyeMeshes.forEach((m) => (m.visible = false));
         compRenderer.render(compScene, compCam);
         const ctx = depthC.getContext("2d");
         if (ctx) {
@@ -451,34 +455,19 @@ export default function MultimodalVisionStudy({
           headMesh = m;
           m.material = silverMat;
 
-          // Build right-half-only triangulated wireframe sharing the morphed geometry
-          const pos = m.geometry.attributes.position as THREE.BufferAttribute;
-          const idx = m.geometry.index;
-          const rightIdx: number[] = [];
-          // Determine world/local X threshold at the center of the face
-          m.geometry.computeBoundingBox();
-          const midX = m.geometry.boundingBox ? (m.geometry.boundingBox.min.x + m.geometry.boundingBox.max.x) / 2 : 0;
-          if (idx) {
-            for (let i = 0; i < idx.count; i += 3) {
-              const a = idx.getX(i);
-              const b = idx.getX(i + 1);
-              const c = idx.getX(i + 2);
-              const avgX = (pos.getX(a) + pos.getX(b) + pos.getX(c)) / 3;
-              if (avgX >= midX - 0.1) rightIdx.push(a, b, c);
-            }
-          }
-          const rightGeo = m.geometry.clone();
-          rightGeo.setIndex(rightIdx);
-          wireMesh = new THREE.Mesh(rightGeo, wireMat);
+          wireMesh = new THREE.Mesh(m.geometry, wireMat);
+          wireMesh.name = "face_wire_overlay";
           wireMesh.morphTargetInfluences = m.morphTargetInfluences;
           wireMesh.morphTargetDictionary = m.morphTargetDictionary;
-          wireMesh.scale.setScalar(1.003);
+          wireMesh.scale.setScalar(1.002);
           m.parent?.add(wireMesh);
 
           ptsCloud = new THREE.Points(m.geometry, ptsMat);
+          ptsCloud.name = "face_pts_overlay";
           ptsCloud.visible = false;
           m.parent?.add(ptsCloud);
         } else if (m.name.toLowerCase().includes("eye") || (m.parent && m.parent.name.toLowerCase().includes("eye"))) {
+          m.visible = false;
           m.material = eyeMat;
           eyeMeshes.push(m);
         } else {
@@ -492,14 +481,26 @@ export default function MultimodalVisionStudy({
       compGroup.add(compRoot);
       compScene.add(compGroup);
       compRoot.traverse((obj) => {
+        if ((obj as THREE.Points).isPoints || obj.name === "face_pts_overlay") {
+          obj.visible = false;
+          return;
+        }
         const m = obj as THREE.Mesh;
         if (!m.isMesh) return;
-        if (m.morphTargetDictionary && m.morphTargetInfluences) {
+        if (m.name === "face_wire_overlay") {
+          compWireMesh = m;
+          m.material = wireMat;
+        } else if (m.morphTargetDictionary && m.morphTargetInfluences) {
           compHeadMesh = m;
         } else if (m.name.toLowerCase().includes("eye") || (m.parent && m.parent.name.toLowerCase().includes("eye"))) {
+          m.visible = false;
           compEyeMeshes.push(m);
         }
       });
+      if (compHeadMesh && compWireMesh) {
+        (compWireMesh as THREE.Mesh).morphTargetInfluences = (compHeadMesh as THREE.Mesh).morphTargetInfluences;
+        (compWireMesh as THREE.Mesh).morphTargetDictionary = (compHeadMesh as THREE.Mesh).morphTargetDictionary;
+      }
 
       setModelLoaded(true);
       compNeedsRefresh = true;
@@ -584,19 +585,19 @@ export default function MultimodalVisionStudy({
         if (curLayer === "rgb") {
           headMesh.material = silverMat;
           headMesh.visible = true;
-          eyeMeshes.forEach((m) => (m.visible = true));
-          if (wireMesh) wireMesh.visible = false;
+          eyeMeshes.forEach((m) => (m.visible = false));
+          if (wireMesh) wireMesh.visible = true;
           if (ptsCloud) ptsCloud.visible = false;
         } else if (curLayer === "depth") {
           headMesh.material = depthMat;
           headMesh.visible = true;
-          eyeMeshes.forEach((m) => (m.visible = true));
+          eyeMeshes.forEach((m) => (m.visible = false));
           if (wireMesh) wireMesh.visible = false;
           if (ptsCloud) ptsCloud.visible = false;
         } else if (curLayer === "mesh") {
           headMesh.material = silverMat;
           headMesh.visible = true;
-          eyeMeshes.forEach((m) => (m.visible = true));
+          eyeMeshes.forEach((m) => (m.visible = false));
           if (wireMesh) wireMesh.visible = true;
           if (ptsCloud) ptsCloud.visible = false;
         } else {
@@ -625,7 +626,7 @@ export default function MultimodalVisionStudy({
       window.removeEventListener("pointerup", onUp);
       el.removeEventListener("pointermove", onMove);
       window.removeEventListener("resize", onResize);
-      wireMesh?.geometry.dispose();
+      if (wireMesh && wireMesh.geometry !== headMesh?.geometry) wireMesh.geometry.dispose();
       silverMat.dispose();
       eyeMat.dispose();
       depthMat.dispose();
@@ -668,7 +669,7 @@ export default function MultimodalVisionStudy({
             intensity={0.95}
           />
 
-          <div className="relative flex items-start gap-4">
+          <div className="relative flex items-start gap-4 rounded-2xl bg-[var(--bg)]/80 px-3 py-2 backdrop-blur-[2px]">
             <span className="mt-1 h-14 w-1 rounded-full bg-[var(--accent-cyan)]" aria-hidden="true" />
             <div>
               <h2 className="font-editorial text-[2.3rem] leading-none font-bold tracking-tight text-[var(--text)] sm:text-[2.9rem]">
@@ -775,15 +776,15 @@ export default function MultimodalVisionStudy({
             {/* Comparator: Default Side-by-Side (two complete faces matching B-Vision.png) OR Overlay Slider */}
             {compareMode === "side" ? (
               <div className="relative grid h-[270px] grid-cols-2 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-soft)]">
-                <div className="relative h-full bg-[#D8E0EC]">
+                <div className="relative h-full bg-[#E8EDF5]">
                   <canvas ref={rgbCompRef} width={360} height={270} className="h-full w-full object-cover" />
-                  <span className="absolute top-3 left-3 rounded bg-white/90 px-2.5 py-0.5 text-xs font-semibold text-[#080F2D]">
+                  <span className="absolute top-3 left-3 rounded bg-white/90 px-2.5 py-0.5 text-xs font-semibold text-[#0a192f]">
                     RGB
                   </span>
                 </div>
-                <div className="relative h-full border-l border-white/60 bg-[#08146E]">
+                <div className="relative h-full border-l border-white/60 bg-[#0a192f]">
                   <canvas ref={depthCompRef} width={360} height={270} className="h-full w-full object-cover" />
-                  <span className="absolute top-3 right-3 rounded bg-[#080F2D]/80 px-2.5 py-0.5 text-xs font-semibold text-white">
+                  <span className="absolute top-3 right-3 rounded bg-[#0a192f]/85 px-2.5 py-0.5 text-xs font-semibold text-white">
                     {lang === "fr" ? "Profondeur" : "Depth"}
                   </span>
                 </div>
@@ -797,7 +798,7 @@ export default function MultimodalVisionStudy({
                 </button>
               </div>
             ) : (
-              <div className="relative h-[270px] w-full overflow-hidden rounded-2xl border border-[var(--border)] bg-[#08146E] shadow-[var(--shadow-soft)]">
+              <div className="relative h-[270px] w-full overflow-hidden rounded-2xl border border-[var(--border)] bg-[#0a192f] shadow-[var(--shadow-soft)]">
                 <canvas ref={depthCompRef} width={540} height={270} className="absolute inset-0 h-full w-full object-cover" />
                 <div className="absolute inset-0 overflow-hidden" style={{ clipPath: `inset(0 ${100 - splitPct}% 0 0)` }}>
                   <canvas ref={rgbCompRef} width={540} height={270} className="h-full w-full object-cover" />
@@ -864,7 +865,7 @@ export default function MultimodalVisionStudy({
 
         {/* Bottom Row: Frameless Pipeline multimodal + Enlarged Projection pédagogique */}
         <div className="hairline-t grid gap-8 pt-4 lg:grid-cols-12">
-          <div className="min-w-0 space-y-3 lg:col-span-6">
+          <div className="min-w-0 space-y-3 rounded-2xl bg-[var(--bg)]/78 p-3 backdrop-blur-[2px] lg:col-span-6">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3.5">
                 <h3 className="font-editorial text-[1.65rem] font-bold text-[var(--text)]">
@@ -935,7 +936,7 @@ export default function MultimodalVisionStudy({
             </div>
           </div>
 
-          <div className="min-w-0 space-y-2 lg:col-span-6">
+          <div className="min-w-0 space-y-2 rounded-2xl bg-[var(--bg)]/78 p-3 backdrop-blur-[2px] lg:col-span-6">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3.5">
                 <h3 className="font-editorial text-[1.65rem] font-bold text-[var(--text)]">

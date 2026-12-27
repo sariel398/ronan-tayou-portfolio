@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { ArrowRight, Briefcase, ChevronDown, FlaskConical, Github, Landmark, Linkedin, Menu, Moon, Pause, Play, Search, Sparkles, Sun } from "lucide-react";
+import { ArrowRight, Briefcase, ChevronDown, FileText, FlaskConical, Github, Landmark, Linkedin, Mail, Menu, Moon, Pause, Play, Search, Sparkles, Sun } from "lucide-react";
 import Image from "next/image";
 import { assetPath } from "@/lib/assetPath";
 import AetherCaseStudy from "@/components/AetherCaseStudy";
@@ -334,7 +334,7 @@ export default function HomePage() {
               />
 
               <div className="relative grid items-center gap-6 lg:grid-cols-12">
-                <div className="space-y-3 lg:col-span-9">
+                <div className="space-y-3 rounded-2xl bg-[var(--bg)]/80 px-4 py-3 backdrop-blur-[2px] lg:col-span-9">
                   <div className="flex items-center gap-4">
                     <span className="font-mono-tech text-xs font-medium tracking-[0.22em] text-[var(--text-muted)] uppercase">
                       {lang === "fr" ? "À propos & parcours" : "About & Background"}
@@ -377,6 +377,21 @@ export default function HomePage() {
               </span>
               <span className="hidden h-5 w-px bg-[var(--border-strong)] sm:inline-block" aria-hidden="true" />
               <div className="flex flex-wrap items-center gap-3">
+                <a
+                  href="mailto:ronan.tayou@gmail.com?subject=Stage%20Avril%202027%20%E2%80%94%20Ronan%20Tayou"
+                  className="inline-flex h-10 items-center gap-2 rounded-lg bg-[var(--accent-indigo)] px-4 text-[13.5px] font-medium text-white shadow-sm transition-colors hover:bg-[var(--accent-indigo-hover)]"
+                >
+                  <Mail className="h-4 w-4" />
+                  <span>{lang === "fr" ? "Me contacter" : "Email me"}</span>
+                </a>
+                <a
+                  href="mailto:ronan.tayou@gmail.com?subject=Demande%20de%20CV%20PDF%20%E2%80%94%20Ronan%20Tayou"
+                  title={lang === "fr" ? "CV PDF disponible sur demande directe" : "Resume PDF available on direct request"}
+                  className="inline-flex h-10 items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 text-[13.5px] font-medium text-[var(--text)] transition-colors hover:border-[var(--accent-teal)]"
+                >
+                  <FileText className="h-4 w-4 text-[var(--accent-teal-fg)]" />
+                  <span>{lang === "fr" ? "CV PDF (sur demande)" : "Resume PDF (on request)"}</span>
+                </a>
                 <a
                   href="https://www.linkedin.com/in/ronan-tayou-3a7915335/"
                   target="_blank"

@@ -19,7 +19,9 @@ export default function LeDomeDataStory({ lang }: { lang: "fr" | "en" }) {
       <div className="grid gap-8 lg:grid-cols-12 lg:items-end">
         <div className="space-y-3 lg:col-span-8">
           <span className="font-mono-tech text-[11px] uppercase tracking-[0.22em] text-[var(--accent-dome)]">
-            04 · Case Study · Collaborative Data Mining (Tier C)
+            {lang === "fr"
+              ? "04 · Étude de cas · Data Mining collaboratif"
+              : "04 · Case Study · Collaborative Data Mining"}
           </span>
           <h2 className="font-editorial text-4xl tracking-tight sm:text-6xl">
             Le Dôme — Ticket Sales &amp; Price Elasticity
@@ -101,7 +103,9 @@ export default function LeDomeDataStory({ lang }: { lang: "fr" | "en" }) {
             </div>
           </div>
           <div className="hairline-t pt-4">
-            <div className="font-mono-tech text-[11px] uppercase text-[var(--muted)]">Occupancy Classifier</div>
+            <div className="font-mono-tech text-[11px] uppercase text-[var(--muted)]">
+              {lang === "fr" ? "Classifieur d'occupation" : "Occupancy Classifier"}
+            </div>
             <div className="mt-1 font-editorial text-4xl">F1 = 0.69</div>
             <div className="font-mono-tech text-[11px] text-[var(--muted)]">5-fold stratified CV</div>
           </div>
