@@ -170,18 +170,16 @@ export default function ReferenceRT({ dark, playing, shape, label }: {
       ink!.putImageData(foreground, 0, 0);
       for (let i = 0; i < foreground.data.length; i += 4) {
         const [r, g, b] = [foreground.data[i], foreground.data[i + 1], foreground.data[i + 2]];
-        const tealness = Math.min(1, Math.max(0, (g - r) / 140));
-        const blueness = Math.min(1, Math.max(0, (b - r) / 180));
-        const lightness = (r + g + b) / 765;
-        foreground.data[i] = Math.min(185, Math.max(14, Math.round(22 + (1 - blueness) * 105 + lightness * 32 - tealness * 14)));
-        foreground.data[i + 1] = Math.min(212, Math.max(40, Math.round(44 + tealness * 124 + (g / 255) * 48 + (1 - blueness) * 38)));
-        foreground.data[i + 2] = Math.min(238, Math.max(120, Math.round(138 + blueness * 82 + (b / 255) * 28 - tealness * 18)));
+        const intensity = 1 - (r + g + b) / 765;
+        foreground.data[i] = Math.round((60 + intensity * 110) * 0.82);
+        foreground.data[i + 1] = Math.round((85 + (g / Math.max(25, b)) * 135) * 0.82);
+        foreground.data[i + 2] = Math.round((215 + intensity * 40) * 0.82);
 
         const shade = (background.data[i] + background.data[i + 1] + background.data[i + 2]) / 3;
-        background.data[i] = 52;
-        background.data[i + 1] = 122;
-        background.data[i + 2] = 188;
-        background.data[i + 3] *= Math.max(0, (244 - shade) / 46) * 0.62;
+        background.data[i] = 56;
+        background.data[i + 1] = 136;
+        background.data[i + 2] = 192;
+        background.data[i + 3] *= Math.max(0, (244 - shade) / 46) * 0.78;
       }
       nightInk!.putImageData(foreground, 0, 0);
       nightMatte!.putImageData(background, 0, 0);
@@ -282,7 +280,7 @@ export default function ReferenceRT({ dark, playing, shape, label }: {
         const orbitScale = Math.min(width / 1048, height / 462);
         for (const { pixel, phase, weight } of highlights) {
           const pulse = 0.5 + 0.5 * Math.cos(phase - 4 * Math.PI * time / 18);
-          sheenPixels.data[pixel + 3] = weight * (dark ? 0.52 : 1) * pulse ** 3;
+          sheenPixels.data[pixel + 3] = weight * (dark ? 0.78 : 1) * pulse ** 3;
         }
         sheenContext.putImageData(sheenPixels, 0, 0);
         overlay!.drawImage(sheen, 0, 0, width, height);
@@ -294,7 +292,7 @@ export default function ReferenceRT({ dark, playing, shape, label }: {
           const cy = (y - 54) * height / 462;
           if (playing) spring(p, cx, cy, px, py, dt);
           overlay!.fillStyle = dark
-            ? `rgba(${Math.min(220, red + 24)},${Math.min(228, green + 52)},${Math.min(245, blue + 62)},${(alpha * 0.85).toFixed(3)})`
+            ? `rgba(${Math.round(Math.min(255, red + 90) * 0.82)},${Math.round(Math.min(255, green + 74) * 0.82)},${Math.round(Math.min(255, blue + 65) * 0.82)},${alpha})`
             : `rgba(${red},${green},${blue},${alpha})`;
           overlay!.beginPath();
           overlay!.arc(cx + p.dx, cy + p.dy, radius * orbitScale, 0, 2 * Math.PI);
