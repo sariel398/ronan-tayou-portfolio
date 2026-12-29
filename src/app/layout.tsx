@@ -44,7 +44,7 @@ export const metadata: Metadata = {
     locale: "fr_FR",
     images: [
       {
-        url: new URL("media/og-preview.png", siteUrl),
+        url: new URL("media/og-preview-v2.png", siteUrl),
         width: 1200,
         height: 630,
         alt: "Ronan Tayou — Exploring Intelligence",
@@ -55,7 +55,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title,
     description,
-    images: [new URL("media/og-preview.png", siteUrl)],
+    images: [new URL("media/og-preview-v2.png", siteUrl)],
   },
 };
 
